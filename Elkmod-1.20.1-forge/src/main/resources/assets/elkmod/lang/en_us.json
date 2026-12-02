@@ -1,0 +1,12 @@
+{
+  "item.elkmod.raw_elk_meat": "Raw Elk Meat",
+  "item.elkmod.cooked_elk_meat": "Cooked Elk Meat",
+  "item.elkmod.elk_stew": "Elk Stew",
+  "item.elkmod.elk_jerky": "Elk Jerky",
+  "item.elkmod.elk_sandwich": "Elk Sandwich",
+  "item.elkmod.elk_bugle": "Elk Bugle",
+  "item.elkmod.elk_hide": "Elk Hide",
+  "item.elkmod.elk_spawn_egg": "Elk Spawn Egg",
+  "block.elkmod.elk_trophy": "Elk Trophy Mount",
+  "entity.elkmod.elk": "Elk"
+}
