@@ -1,1 +1,45 @@
 
+name: Build Elk Mod
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      
+
+    name: Check out repo
+          uses: actions/checkout@v4
+
+
+      
+
+    name: Set up Java 17
+          uses: actions/setup-java@v4
+          with:
+            distribution: temurin
+            java-version: 17
+
+
+      
+
+    name: Make gradlew runnable
+          run: chmod +x ./gradlew
+
+
+      
+
+    name: Build the mod
+          run: ./gradlew build --no-daemon
+
+
+      
+
+    name: Save the jar
+          uses: actions/upload-artifact@v4
+          with:
+            name: elk-mod-jar
+            path: build/libs/*.jar
