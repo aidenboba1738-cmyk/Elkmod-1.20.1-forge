@@ -1,3 +1,4 @@
+
 name: Build Elk Mod
 
 on:
@@ -21,6 +22,12 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.1.1
+
+      - name: Show files
+        run: |
+          ls -la
+          find . -name "*.java" -not -path "./.git/*" | head -20
+          find . -name "mods.toml" -not -path "./.git/*"
 
       - name: Build the mod
         run: gradle build --no-daemon
