@@ -13,14 +13,16 @@ import net.minecraft.client.model.geom.builders.*;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
-// Vanilla-style elk: stepped body, shaggy throat mane, cranium + long muzzle,
-// leaf ears, three-piece legs with hooves, plus left and right antlers with 7 tine slots each.
-// Which tines show depends on the genes. Texture sheet is 128x64 (see elk_*.png).
+// Bulky vanilla-style bull elk: deep chest, thick dark neck with a throat mane, blocky head,
+// sturdy legs. The antlers come from the "Antlers n' Horns" elk model (converted to vanilla model
+// parts): a wide branching rack with brow tines forward, and up to 7 tines that the genes can show.
+// Texture sheet is 128x64 (see elk_*.png).
 public class ElkModel extends EntityModel<ElkEntity> {
     public static final ModelLayerLocation LAYER =
             new ModelLayerLocation(new ResourceLocation(ElkMod.MOD_ID, "elk"), "main");
 
     private final ModelPart root, head, legFL, legFR, legBL, legBR, antlerL, antlerR;
+    // Tine slots 0-6, in the order they appear as an elk grows: brow, bez, mid beam, rear beam, then the tips.
     private final ModelPart[] tinesL = new ModelPart[7];
     private final ModelPart[] tinesR = new ModelPart[7];
     private ElkLook look;
@@ -34,52 +36,121 @@ public class ElkModel extends EntityModel<ElkEntity> {
         this.legBR = root.getChild("leg_br");
         this.antlerL = head.getChild("antler_l");
         this.antlerR = head.getChild("antler_r");
-        for (int i = 0; i < 7; i++) {
+        for (int i = 0; i < 5; i++) {
             tinesL[i] = antlerL.getChild("tine_" + i);
             tinesR[i] = antlerR.getChild("tine_" + i);
         }
+        // Slots 5 and 6 grow off slot 3, so they only show once slot 3 does.
+        tinesL[5] = tinesL[3].getChild("tine_5");
+        tinesL[6] = tinesL[3].getChild("tine_6");
+        tinesR[5] = tinesR[3].getChild("tine_5");
+        tinesR[6] = tinesR[3].getChild("tine_6");
+    }
+
+    // One thin antler piece: its own part (so it can be rotated), holding a single box.
+    private static void cube(PartDefinition parent, String name, float ox, float oy, float oz, float rx, float ry, float rz,
+                             float bx, float by, float bz, float w, float h, float d) {
+        parent.addOrReplaceChild(name,
+                CubeListBuilder.create().texOffs(32, 36).addBox(bx, by, bz, w, h, d),
+                PartPose.offsetAndRotation(ox, oy, oz, rx, ry, rz));
+    }
+
+    private static void addAntlerLeft(PartDefinition head) {
+        PartDefinition a = head.addOrReplaceChild("antler_l", CubeListBuilder.create(), PartPose.offsetAndRotation(3f, -3f, -1f, 0.078f, 0.222f, 1.72f));
+        cube(a, "c0", -0.363f, 0.508f, -2.178f, 0.44f, -0.119f, -0.056f, 0.073f, -1.379f, -2.831f, 0.653f, 0.653f, 4.211f);
+        cube(a, "c1", -0.508f, -1.016f, 2.178f, 0.654f, 0f, 0f, -0.007f, -1.532f, -1.241f, 0.668f, 0.813f, 4.225f);
+        cube(a, "c2", -0.508f, 0f, 0f, 0.087f, 0f, 0f, 0.073f, -1.452f, -1.379f, 0.581f, 0.653f, 2.178f);
+        PartDefinition t0 = a.addOrReplaceChild("tine_0", CubeListBuilder.create(), PartPose.offsetAndRotation(-0.073f, 1.67f, -9.438f, 0.105f, 0.133f, -0.706f));
+        cube(t0, "c0", 0f, 0.653f, 4.429f, -0.349f, 0f, 0f, 0.145f, -1.307f, -2.323f, 0.508f, 0.581f, 2.686f);
+        cube(t0, "c1", 0f, 0f, 0f, 0f, 0f, 0f, 0.174f, -1.314f, 0.29f, 0.45f, 0.45f, 2.468f);
+        cube(t0, "c2", 0f, -0.073f, -0.218f, -0.524f, 0f, 0f, 0.174f, -1.387f, -2.323f, 0.45f, 0.45f, 2.468f);
+        PartDefinition t1 = a.addOrReplaceChild("tine_1", CubeListBuilder.create(), PartPose.offsetAndRotation(-1.67f, 0.581f, -6.534f, -0.502f, 0.349f, -1.083f));
+        cube(t1, "c0", -0.073f, 0.799f, 1.307f, -0.698f, 0f, 0f, 0.08f, -1.517f, -1.372f, 0.494f, 0.711f, 2.309f);
+        cube(t1, "c1", 0f, -0.871f, -2.105f, -0.525f, -0.076f, 0.044f, 0.102f, -1.35f, -1.372f, 0.45f, 0.45f, 2.163f);
+        cube(t1, "c2", -0.073f, 0f, 0.073f, -0.262f, 0f, 0f, 0.102f, -1.445f, -1.372f, 0.45f, 0.566f, 2.163f);
+        PartDefinition t2 = a.addOrReplaceChild("tine_2", CubeListBuilder.create(), PartPose.offsetAndRotation(-1.888f, -1.089f, 0.653f, 1.158f, 0.045f, -1.484f));
+        cube(t2, "c0", 0f, 1.815f, -0.726f, 1.117f, 0f, 0f, 0.145f, -1.525f, 0.508f, 0.508f, 0.799f, 2.468f);
+        cube(t2, "c1", 0f, 0f, 0f, 0.812f, 0f, 0f, 0.174f, -1.525f, 0.508f, 0.45f, 0.581f, 2.468f);
+        cube(t2, "c2", -0.581f, -1.525f, 0.653f, 0.253f, 0f, 0f, 0.755f, -1.532f, 0.726f, 0.45f, 0.45f, 2.251f);
+        PartDefinition t3 = a.addOrReplaceChild("tine_3", CubeListBuilder.create(), PartPose.offsetAndRotation(0.218f, -2.323f, 4.646f, -0.093f, 0.329f, -0.44f));
+        cube(t3, "c0", -0.218f, 0f, 0f, -0.086f, 0.015f, 0.174f, 0.29f, -1.379f, -1.379f, 0.508f, 0.726f, 4.356f);
+        PartDefinition t5 = t3.addOrReplaceChild("tine_5", CubeListBuilder.create(), PartPose.offsetAndRotation(-0.653f, -1.96f, 4.066f, 0.289f, 0.031f, -0.489f));
+        cube(t5, "c0", -0.073f, 1.888f, -0.726f, 1.117f, 0f, 0f, 0.211f, -1.379f, 0f, 0.45f, 0.653f, 2.977f);
+        cube(t5, "c1", -0.073f, 0f, 0.073f, 0.812f, 0f, 0f, 0.211f, -1.452f, 0.508f, 0.45f, 0.508f, 1.888f);
+        cube(t5, "c2", -0.073f, -1.67f, 1.888f, 1.379f, 0f, 0f, 0.211f, -1.423f, 0.581f, 0.45f, 0.45f, 2.323f);
+        PartDefinition t6 = t3.addOrReplaceChild("tine_6", CubeListBuilder.create(), PartPose.offsetAndRotation(0.29f, 1.888f, 4.501f, 0.014f, 0.261f, 0.054f));
+        cube(t6, "c0", 0f, -1.089f, -0.944f, -0.515f, 0f, 0f, 0.211f, -1.379f, -1.162f, 0.45f, 0.581f, 1.815f);
+        cube(t6, "c1", 0.145f, 0f, 0f, -0.909f, 0.054f, -0.069f, 0.211f, -1.387f, -1.379f, 0.45f, 0.45f, 3.485f);
+        PartDefinition t4 = a.addOrReplaceChild("tine_4", CubeListBuilder.create(), PartPose.offsetAndRotation(-4.066f, -4.646f, 5.663f, -0.366f, -0.101f, -1.005f));
+        cube(t4, "c0", 0f, 4.211f, 0.145f, 1.309f, 0f, 0f, 0.073f, -1.307f, -0.944f, 0.653f, 0.653f, 3.194f);
+        cube(t4, "c1", 0f, 1.452f, 0.581f, 1.92f, 0f, 0f, 0.145f, -1.307f, -0.29f, 0.508f, 0.653f, 2.541f);
+        cube(t4, "c2", 0f, 0f, 0f, 1.571f, 0f, 0f, 0.174f, -1.314f, 0.073f, 0.45f, 0.45f, 2.178f);
+        cube(t4, "c3", 0f, -1.525f, -0.218f, 1.091f, 0f, 0f, 0.174f, -1.314f, 0.145f, 0.45f, 0.45f, 2.033f);
+    }
+
+    private static void addAntlerRight(PartDefinition head) {
+        PartDefinition a = head.addOrReplaceChild("antler_r", CubeListBuilder.create(), PartPose.offsetAndRotation(-3f, -3f, -1f, 0.078f, -0.222f, -1.72f));
+        cube(a, "c0", 0.363f, 0.508f, -2.178f, 0.44f, 0.119f, 0.056f, -0.726f, -1.379f, -2.831f, 0.653f, 0.653f, 4.211f);
+        cube(a, "c1", 0.508f, -1.016f, 2.178f, 0.654f, 0f, 0f, -0.661f, -1.532f, -1.241f, 0.668f, 0.813f, 4.225f);
+        cube(a, "c2", 0.508f, 0f, 0f, 0.087f, 0f, 0f, -0.653f, -1.452f, -1.379f, 0.581f, 0.653f, 2.178f);
+        PartDefinition t0 = a.addOrReplaceChild("tine_0", CubeListBuilder.create(), PartPose.offsetAndRotation(0.073f, 1.67f, -9.438f, 0.105f, -0.133f, 0.706f));
+        cube(t0, "c0", 0f, 0.653f, 4.429f, -0.349f, 0f, 0f, -0.653f, -1.307f, -2.323f, 0.508f, 0.581f, 2.686f);
+        cube(t0, "c1", 0f, 0f, 0f, 0f, 0f, 0f, -0.624f, -1.314f, 0.29f, 0.45f, 0.45f, 2.468f);
+        cube(t0, "c2", 0f, -0.073f, -0.218f, -0.524f, 0f, 0f, -0.624f, -1.387f, -2.323f, 0.45f, 0.45f, 2.468f);
+        PartDefinition t1 = a.addOrReplaceChild("tine_1", CubeListBuilder.create(), PartPose.offsetAndRotation(1.67f, 0.581f, -6.534f, -0.502f, -0.349f, 1.083f));
+        cube(t1, "c0", 0.073f, 0.799f, 1.307f, -0.698f, 0f, 0f, -0.574f, -1.517f, -1.372f, 0.494f, 0.711f, 2.309f);
+        cube(t1, "c1", 0f, -0.871f, -2.105f, -0.525f, 0.076f, -0.044f, -0.552f, -1.35f, -1.372f, 0.45f, 0.45f, 2.163f);
+        cube(t1, "c2", 0.073f, 0f, 0.073f, -0.262f, 0f, 0f, -0.552f, -1.445f, -1.372f, 0.45f, 0.566f, 2.163f);
+        PartDefinition t2 = a.addOrReplaceChild("tine_2", CubeListBuilder.create(), PartPose.offsetAndRotation(1.888f, -1.089f, 0.653f, 1.158f, -0.045f, 1.484f));
+        cube(t2, "c0", 0f, 1.815f, -0.726f, 1.117f, 0f, 0f, -0.653f, -1.525f, 0.508f, 0.508f, 0.799f, 2.468f);
+        cube(t2, "c1", 0f, 0f, 0f, 0.812f, 0f, 0f, -0.624f, -1.525f, 0.508f, 0.45f, 0.581f, 2.468f);
+        cube(t2, "c2", 0.581f, -1.525f, 0.653f, 0.253f, 0f, 0f, -1.205f, -1.532f, 0.726f, 0.45f, 0.45f, 2.251f);
+        PartDefinition t3 = a.addOrReplaceChild("tine_3", CubeListBuilder.create(), PartPose.offsetAndRotation(-0.218f, -2.323f, 4.646f, -0.093f, -0.329f, 0.44f));
+        cube(t3, "c0", 0.218f, 0f, 0f, -0.086f, -0.015f, -0.174f, -0.799f, -1.379f, -1.379f, 0.508f, 0.726f, 4.356f);
+        PartDefinition t5 = t3.addOrReplaceChild("tine_5", CubeListBuilder.create(), PartPose.offsetAndRotation(0.653f, -1.96f, 4.066f, 0.289f, -0.031f, 0.489f));
+        cube(t5, "c0", 0.073f, 1.888f, -0.726f, 1.117f, 0f, 0f, -0.661f, -1.379f, 0f, 0.45f, 0.653f, 2.977f);
+        cube(t5, "c1", 0.073f, 0f, 0.073f, 0.812f, 0f, 0f, -0.661f, -1.452f, 0.508f, 0.45f, 0.508f, 1.888f);
+        cube(t5, "c2", 0.073f, -1.67f, 1.888f, 1.379f, 0f, 0f, -0.661f, -1.423f, 0.581f, 0.45f, 0.45f, 2.323f);
+        PartDefinition t6 = t3.addOrReplaceChild("tine_6", CubeListBuilder.create(), PartPose.offsetAndRotation(-0.29f, 1.888f, 4.501f, 0.014f, -0.261f, -0.054f));
+        cube(t6, "c0", 0f, -1.089f, -0.944f, -0.515f, 0f, 0f, -0.661f, -1.379f, -1.162f, 0.45f, 0.581f, 1.815f);
+        cube(t6, "c1", -0.145f, 0f, 0f, -0.909f, -0.054f, 0.069f, -0.661f, -1.387f, -1.379f, 0.45f, 0.45f, 3.485f);
+        PartDefinition t4 = a.addOrReplaceChild("tine_4", CubeListBuilder.create(), PartPose.offsetAndRotation(4.066f, -4.646f, 5.663f, -0.366f, 0.101f, 1.005f));
+        cube(t4, "c0", 0f, 4.211f, 0.145f, 1.309f, 0f, 0f, -0.726f, -1.307f, -0.944f, 0.653f, 0.653f, 3.194f);
+        cube(t4, "c1", 0f, 1.452f, 0.581f, 1.92f, 0f, 0f, -0.653f, -1.307f, -0.29f, 0.508f, 0.653f, 2.541f);
+        cube(t4, "c2", 0f, 0f, 0f, 1.571f, 0f, 0f, -0.624f, -1.314f, 0.073f, 0.45f, 0.45f, 2.178f);
+        cube(t4, "c3", 0f, -1.525f, -0.218f, 1.091f, 0f, 0f, -0.624f, -1.314f, 0.145f, 0.45f, 0.45f, 2.033f);
     }
 
     public static LayerDefinition createBodyLayer() {
         MeshDefinition mesh = new MeshDefinition();
         PartDefinition root = mesh.getRoot();
 
-        // Deep front barrel, slimmer rear, so the elk has a vanilla-horse style stepped silhouette.
+        // Deep front barrel, slightly slimmer rear.
         root.addOrReplaceChild("body", CubeListBuilder.create()
-                        .texOffs(0, 0).addBox(-5.5f, -5.5f, -12f, 11f, 11f, 15f)
-                        .texOffs(52, 0).addBox(-5f, -5f, 3f, 10f, 10f, 9f),
-                PartPose.offset(0f, 4.5f, 0f));
+                        .texOffs(0, 0).addBox(-6f, -6f, -12f, 12f, 12f, 13f)
+                        .texOffs(50, 0).addBox(-5.5f, -5.5f, 1f, 11f, 11f, 9f),
+                PartPose.offset(0f, 4f, 1f));
 
-        // Neck with a dark throat mane hanging off the front.
+        // Thick neck with a dark throat mane hanging off the front.
         root.addOrReplaceChild("neck", CubeListBuilder.create()
-                        .texOffs(90, 0).addBox(-3f, -14f, -3f, 6f, 14f, 6f)
-                        .texOffs(52, 20).addBox(-2.5f, -13f, -5f, 5f, 11f, 2f),
-                PartPose.offsetAndRotation(0f, 2f, -11f, 0.6f, 0f, 0f));
+                        .texOffs(90, 0).addBox(-3.5f, -13f, -3.5f, 7f, 13f, 7f)
+                        .texOffs(50, 20).addBox(-3f, -12f, -6.5f, 6f, 10f, 3f),
+                PartPose.offsetAndRotation(0f, 0f, -10f, 0.5f, 0f, 0f));
 
-        // Cranium plus a long muzzle.
+        // Blocky head: cranium plus a deep muzzle.
         PartDefinition head = root.addOrReplaceChild("head", CubeListBuilder.create()
-                        .texOffs(66, 20).addBox(-3f, -3f, -5f, 6f, 6f, 5f)
-                        .texOffs(88, 20).addBox(-2f, -1f, -11f, 4f, 4f, 6f),
-                PartPose.offsetAndRotation(0f, -9.5f, -19f, 0.45f, 0f, 0f));
-        head.addOrReplaceChild("ear_l", CubeListBuilder.create().texOffs(114, 0)
+                        .texOffs(68, 20).addBox(-3f, -3f, -5f, 6f, 6f, 5f)
+                        .texOffs(90, 20).addBox(-2f, -1f, -11f, 4f, 5f, 6f),
+                PartPose.offsetAndRotation(0f, -11.4f, -16.2f, 0.45f, 0f, 0f));
+        head.addOrReplaceChild("ear_l", CubeListBuilder.create().texOffs(118, 0)
                 .addBox(0f, -5f, -0.5f, 3f, 5f, 1f), PartPose.offsetAndRotation(2.5f, -2f, -2f, 0f, 0f, 0.7f));
-        head.addOrReplaceChild("ear_r", CubeListBuilder.create().texOffs(114, 6)
+        head.addOrReplaceChild("ear_r", CubeListBuilder.create().texOffs(118, 6)
                 .addBox(-3f, -5f, -0.5f, 3f, 5f, 1f), PartPose.offsetAndRotation(-2.5f, -2f, -2f, 0f, 0f, -0.7f));
 
-        // Antlers: unchanged layout so genetics, tines and the trophy mount keep working.
-        PartDefinition aL = head.addOrReplaceChild("antler_l", CubeListBuilder.create().texOffs(48, 36)
-                .addBox(-1f, -16f, -1f, 2f, 16f, 2f), PartPose.offsetAndRotation(2f, -3f, -3f, -0.5f, 0f, 0.4f));
-        PartDefinition aR = head.addOrReplaceChild("antler_r", CubeListBuilder.create().texOffs(56, 36)
-                .addBox(-1f, -16f, -1f, 2f, 16f, 2f), PartPose.offsetAndRotation(-2f, -3f, -3f, -0.5f, 0f, -0.4f));
-        float[] ty = {-2f, -4.5f, -7f, -9.5f, -12f, -14.5f, -16f};
-        for (int i = 0; i < 7; i++) {
-            aL.addOrReplaceChild("tine_" + i, CubeListBuilder.create().texOffs(64, 36)
-                    .addBox(-0.5f, -6f, -0.5f, 1f, 6f, 1f), PartPose.offsetAndRotation(0f, ty[i], 0f, 0.8f, 0f, 0f));
-            aR.addOrReplaceChild("tine_" + i, CubeListBuilder.create().texOffs(68, 36)
-                    .addBox(-0.5f, -6f, -0.5f, 1f, 6f, 1f), PartPose.offsetAndRotation(0f, ty[i], 0f, 0.8f, 0f, 0f));
-        }
+        addAntlerLeft(head);
+        addAntlerRight(head);
 
-        // Legs: thick upper leg, slim lower leg, dark hoof (14 tall in total, same as before).
+        // Legs: thick upper leg, slim lower leg, dark hoof (14 tall in total).
         CubeListBuilder leg = CubeListBuilder.create()
                 .texOffs(0, 36).addBox(-2f, 0f, -2f, 4f, 7f, 4f)
                 .texOffs(0, 47).addBox(-1.5f, 7f, -1.5f, 3f, 6f, 3f)
@@ -89,8 +160,8 @@ public class ElkModel extends EntityModel<ElkEntity> {
         root.addOrReplaceChild("leg_bl", leg, PartPose.offset(-3.5f, 10f, 9f));
         root.addOrReplaceChild("leg_br", leg, PartPose.offset(3.5f, 10f, 9f));
 
-        root.addOrReplaceChild("tail", CubeListBuilder.create().texOffs(108, 20)
-                .addBox(-1.5f, 0f, 0f, 3f, 4f, 2f), PartPose.offsetAndRotation(0f, 0.5f, 12f, 0.4f, 0f, 0f));
+        root.addOrReplaceChild("tail", CubeListBuilder.create().texOffs(110, 20)
+                .addBox(-1.5f, 0f, 0f, 3f, 4f, 2f), PartPose.offsetAndRotation(0f, 0.5f, 11f, 0.4f, 0f, 0f));
 
         return LayerDefinition.create(mesh, 128, 64);
     }
@@ -130,9 +201,9 @@ public class ElkModel extends EntityModel<ElkEntity> {
         pose.pushPose();
         head.translateAndRotate(pose);
         // Grow or shrink the antlers around their base.
-        pose.translate(0f, -3f / 16f, -3f / 16f);
+        pose.translate(0f, -3f / 16f, -1f / 16f);
         pose.scale(look.antlerScale, look.antlerScale, look.antlerScale);
-        pose.translate(0f, 3f / 16f, 3f / 16f);
+        pose.translate(0f, 3f / 16f, 1f / 16f);
         antlerL.visible = true;
         antlerR.visible = true;
         antlerL.render(pose, buf, light, overlay, r * look.tintR, g * look.tintG, b * look.tintB, a);
