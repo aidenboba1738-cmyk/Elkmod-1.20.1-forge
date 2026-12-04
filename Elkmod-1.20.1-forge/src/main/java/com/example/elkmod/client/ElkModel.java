@@ -16,6 +16,7 @@ import net.minecraft.util.Mth;
 // Bulky vanilla-style bull elk: deep chest, thick dark neck with a throat mane, blocky head,
 // sturdy legs. The antlers come from the "Antlers n' Horns" elk model (converted to vanilla model
 // parts): a wide branching rack with brow tines forward, and up to 7 tines that the genes can show.
+// Genes can also add a palm (flat paddle on the rear beam) and a drop tine (hangs down off the beam).
 // Texture sheet is 128x64 (see elk_*.png).
 public class ElkModel extends EntityModel<ElkEntity> {
     public static final ModelLayerLocation LAYER =
@@ -25,6 +26,8 @@ public class ElkModel extends EntityModel<ElkEntity> {
     // Tine slots 0-6, in the order they appear as an elk grows: brow, bez, mid beam, rear beam, then the tips.
     private final ModelPart[] tinesL = new ModelPart[7];
     private final ModelPart[] tinesR = new ModelPart[7];
+    // Gene extras: the palm sits on the rear beam (tine slot 3), the drop tine hangs off the main beam.
+    private final ModelPart palmL, palmR, dropL, dropR;
     private ElkLook look;
 
     public ElkModel(ModelPart root) {
@@ -45,6 +48,10 @@ public class ElkModel extends EntityModel<ElkEntity> {
         tinesL[6] = tinesL[3].getChild("tine_6");
         tinesR[5] = tinesR[3].getChild("tine_5");
         tinesR[6] = tinesR[3].getChild("tine_6");
+        this.palmL = tinesL[3].getChild("palm");
+        this.palmR = tinesR[3].getChild("palm");
+        this.dropL = antlerL.getChild("drop");
+        this.dropR = antlerR.getChild("drop");
     }
 
     // One thin antler piece: its own part (so it can be rotated), holding a single box.
@@ -88,6 +95,10 @@ public class ElkModel extends EntityModel<ElkEntity> {
         cube(t4, "c1", 0f, 1.815f, 0.726f, 1.92f, 0f, 0f, 0.224f, -2.818f, -0.363f, 0.55f, 3.185f, 3.176f);
         cube(t4, "c2", 0f, 0f, 0f, 1.571f, 0f, 0f, 0.224f, -2.423f, 0.091f, 0.55f, 2.124f, 2.722f);
         cube(t4, "c3", 0f, -1.906f, -0.272f, 1.091f, 0f, 0f, 0.224f, -2.141f, 0.181f, 0.55f, 1.56f, 2.541f);
+        // Palm: a broad flat paddle on the rear beam. Slightly thicker than the beam plates so no faces overlap.
+        cube(t3, "palm", 0.68f, -1.27f, 2f, 0f, 0f, 0f, -2.25f, -0.375f, 0f, 4.5f, 0.75f, 3f);
+        // Drop tine: points the opposite way to the normal tines (down on the head), off the front of the beam.
+        cube(a, "drop", 0.4f, -1f, -3f, 0f, 0f, 0f, 0f, -0.45f, -0.45f, 4.5f, 0.9f, 0.9f);
     }
 
     private static void addAntlerRight(PartDefinition head) {
@@ -123,6 +134,9 @@ public class ElkModel extends EntityModel<ElkEntity> {
         cube(t4, "c1", 0f, 1.815f, 0.726f, 1.92f, 0f, 0f, -0.774f, -2.818f, -0.363f, 0.55f, 3.185f, 3.176f);
         cube(t4, "c2", 0f, 0f, 0f, 1.571f, 0f, 0f, -0.774f, -2.423f, 0.091f, 0.55f, 2.124f, 2.722f);
         cube(t4, "c3", 0f, -1.906f, -0.272f, 1.091f, 0f, 0f, -0.774f, -2.141f, 0.181f, 0.55f, 1.56f, 2.541f);
+        // Palm and drop tine, mirrored from the left antler.
+        cube(t3, "palm", -0.68f, -1.27f, 2f, 0f, 0f, 0f, -2.25f, -0.375f, 0f, 4.5f, 0.75f, 3f);
+        cube(a, "drop", -0.4f, -1f, -3f, 0f, 0f, 0f, -4.5f, -0.45f, -0.45f, 4.5f, 0.9f, 0.9f);
     }
 
     public static LayerDefinition createBodyLayer() {
@@ -206,11 +220,19 @@ public class ElkModel extends EntityModel<ElkEntity> {
             tinesL[i].visible = i < look.tinesLeft;
             tinesR[i].visible = i < look.tinesRight;
         }
+        // The palm rides on the rear beam, so it only shows when that tine does.
+        palmL.visible = look.palmation > 0f;
+        palmR.visible = look.palmation > 0f;
+        palmL.xScale = palmR.xScale = 0.6f + 0.6f * look.palmation;   // wider palm for higher palmation
+        dropL.visible = look.dropTineLeft > 0f;
+        dropR.visible = look.dropTineRight > 0f;
+        dropL.xScale = 0.6f + 0.8f * look.dropTineLeft;               // longer drop tine for higher value
+        dropR.xScale = 0.6f + 0.8f * look.dropTineRight;
         pose.pushPose();
         head.translateAndRotate(pose);
-        // Grow or shrink the antlers around their base.
+        // Grow or shrink the antlers around their base. lengthScale already includes the 2x length.
         pose.translate(0f, -4.4f / 16f, 0f);
-        pose.scale(look.antlerScale, look.antlerScale, look.antlerScale);
+        pose.scale(look.lengthScale, look.lengthScale, look.lengthScale);
         pose.translate(0f, 4.4f / 16f, 0f);
         antlerL.visible = true;
         antlerR.visible = true;
