@@ -5,14 +5,30 @@ import net.minecraft.util.Mth;
 // Turns genes and age into what you actually see. Used by the elk and by the trophy mount,
 // which is why a trophy's antlers match the elk it came from.
 public class ElkLook {
+    /** Antlers are twice as long as before. Change this one number to tune it. */
+    public static final float ANTLER_LENGTH_MULTIPLIER = 2.0f;
+
+    /** Palmation and drop tines only show on mature racks (4+ points per side). */
+    private static final int MATURE_POINTS = 4;
+
     public final boolean bull;
     public final int points, tinesLeft, tinesRight, coat;
     public final float antlerScale, bodyScale, tintR, tintG, tintB;
+    /** How long the beams and tines are. Use this for antler length in the model. */
+    public final float lengthScale;
+    /** 0 = no palmation, otherwise how wide the palm is. */
+    public final float palmation;
+    /** 0 = no drop tine on that side, otherwise how long it is. */
+    public final float dropTineLeft, dropTineRight;
 
     private ElkLook(boolean bull, int points, int tl, int tr, int coat,
-                    float antlerScale, float bodyScale, float r, float g, float b) {
+                    float antlerScale, float lengthScale, float palmation,
+                    float dropTineLeft, float dropTineRight,
+                    float bodyScale, float r, float g, float b) {
         this.bull = bull; this.points = points; this.tinesLeft = tl; this.tinesRight = tr;
-        this.coat = coat; this.antlerScale = antlerScale; this.bodyScale = bodyScale;
+        this.coat = coat; this.antlerScale = antlerScale; this.lengthScale = lengthScale;
+        this.palmation = palmation; this.dropTineLeft = dropTineLeft; this.dropTineRight = dropTineRight;
+        this.bodyScale = bodyScale;
         this.tintR = r; this.tintG = g; this.tintB = b;
     }
 
@@ -32,11 +48,24 @@ public class ElkLook {
         int left = Math.max(0, pts - 1);
         int right = left;
         int diff = Math.round((1f - g.symmetryValue()) * 3f);   // lopsided racks
-        if ((seed & 1) == 0) right = Math.max(0, right - diff); else left = Math.max(0, left - diff);
+        boolean rightSmaller = (seed & 1) == 0;
+        if (rightSmaller) right = Math.max(0, right - diff); else left = Math.max(0, left - diff);
         float growth = 0.5f + 0.5f * Math.min(1f, age / 8f);
         float antlerScale = growth * (g.mass() + g.length()) / 2f;
+        float lengthScale = growth * g.length() * ANTLER_LENGTH_MULTIPLIER;
+
+        boolean mature = bull && pts >= MATURE_POINTS;
+        float palm = mature ? g.palmationValue() : 0f;
+        float drop = mature ? g.dropTineValue() : 0f;
+        // On a lopsided rack the drop tine is only on the fuller side.
+        float dropL = drop, dropR = drop;
+        if (diff > 0) {
+            if (rightSmaller) dropR = 0f; else dropL = 0f;
+        }
+
         float c = g.color();
-        return new ElkLook(bull, pts, left, right, g.visibleCoat(), antlerScale,
+        return new ElkLook(bull, pts, left, right, g.visibleCoat(), antlerScale, lengthScale, palm,
+                dropL, dropR,
                 ageScale(age) * g.size() * (bull ? 1.12f : 1f),
                 1f - 0.45f * c, 1f - 0.55f * c, 1f - 0.65f * c);
     }
