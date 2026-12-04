@@ -1,0 +1,46 @@
+{
+  "elk_bugle": {
+    "sounds": [
+      {
+        "name": "elkmod:elk_bugle",
+        "weight": 3,
+        "volume": 1.6,
+        "attenuation_distance": 64
+      },
+      {
+        "name": "elkmod:elk_whistle",
+        "weight": 1,
+        "volume": 1.6,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "elk_bark": {
+    "sounds": [
+      {
+        "name": "elkmod:elk_chuckle",
+        "volume": 1.0,
+        "pitch": 1.1
+      }
+    ]
+  },
+  "elk_chirp": {
+    "sounds": [
+      {
+        "name": "elkmod:elk_chuckle",
+        "volume": 0.45,
+        "pitch": 1.0
+      }
+    ]
+  },
+  "elk_calf": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.pig.ambient",
+        "type": "event",
+        "pitch": 1.9,
+        "volume": 1.0
+      }
+    ]
+  }
+}
