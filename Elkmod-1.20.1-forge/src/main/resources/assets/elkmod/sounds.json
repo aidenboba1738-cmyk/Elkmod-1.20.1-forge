@@ -2,30 +2,34 @@
   "elk_bugle": {
     "sounds": [
       {
-        "name": "minecraft:item.goat_horn.sound.0",
-        "type": "event",
-        "pitch": 0.8,
-        "volume": 1.5
+        "name": "elkmod:elk_bugle",
+        "weight": 3,
+        "volume": 1.6,
+        "attenuation_distance": 64
+      },
+      {
+        "name": "elkmod:elk_whistle",
+        "weight": 1,
+        "volume": 1.6,
+        "attenuation_distance": 64
       }
     ]
   },
   "elk_bark": {
     "sounds": [
       {
-        "name": "minecraft:entity.llama.angry",
-        "type": "event",
-        "pitch": 1.2,
-        "volume": 1.0
+        "name": "elkmod:elk_chuckle",
+        "volume": 1.0,
+        "pitch": 1.1
       }
     ]
   },
   "elk_chirp": {
     "sounds": [
       {
-        "name": "minecraft:entity.goat.ambient",
-        "type": "event",
-        "pitch": 1.5,
-        "volume": 0.7
+        "name": "elkmod:elk_chuckle",
+        "volume": 0.45,
+        "pitch": 1.0
       }
     ]
   },
