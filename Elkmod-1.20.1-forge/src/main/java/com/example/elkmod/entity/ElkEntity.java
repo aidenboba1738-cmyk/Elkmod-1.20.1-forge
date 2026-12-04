@@ -29,9 +29,16 @@ import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.List;
+import java.util.UUID;
+
 public class ElkEntity extends Animal {
     public static final int YEAR_TICKS = 24000;   // 1 Minecraft day = 1 elk year
     public static final int MAX_AGE = 16;
+
+    /** The herd bull charges a player who comes within this many blocks. */
+    public static final double CHARGE_RANGE = 15.0;
+    private static final double CHARGE_RANGE_SQ = CHARGE_RANGE * CHARGE_RANGE;
 
     private static final EntityDataAccessor<Boolean> DATA_BULL =
             SynchedEntityData.defineId(ElkEntity.class, EntityDataSerializers.BOOLEAN);
@@ -53,6 +60,7 @@ public class ElkEntity extends Animal {
     private int luredTicks;
     private float lyingAmount;    // 0 = standing, 1 = fully lying down (eases between the two)
     private float lyingAmountO;
+    private UUID motherId;        // the cow this calf follows
 
     public ElkEntity(EntityType<? extends Animal> type, Level level) {
         super(type, level);
@@ -83,6 +91,7 @@ public class ElkEntity extends Animal {
         this.goalSelector.addGoal(1, new FleeWithHerdGoal(this, 1.8));
         this.goalSelector.addGoal(2, new BullDuelGoal(this));
         this.goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.6, true));   // the charge
+        this.goalSelector.addGoal(3, new CalfFollowMotherGoal(this, 1.2));    // calves stick with mom
         this.goalSelector.addGoal(3, new LuredByBugleGoal(this, 1.3));
         this.goalSelector.addGoal(4, new BreedGoal(this, 1.0));
         this.goalSelector.addGoal(5, new ElkRestGoal(this));                  // lie down for a rest now and then
@@ -92,9 +101,10 @@ public class ElkEntity extends Animal {
         this.goalSelector.addGoal(8, new WaterAvoidingRandomStrollGoal(this, 0.8));
         this.goalSelector.addGoal(9, new LookAtPlayerGoal(this, Player.class, 8.0f));
         this.goalSelector.addGoal(10, new RandomLookAroundGoal(this));
+        // The herd bull picks a player as a target once they get within 15 blocks.
         this.targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Player.class, 10, true, false,
                 target -> shouldChargeAt(target)
-                        && this.distanceToSqr(target) < (luredTicks > 0 ? 400.0 : 81.0)));
+                        && this.distanceToSqr(target) < (luredTicks > 0 ? 400.0 : CHARGE_RANGE_SQ)));
     }
 
     // ---- data ----
@@ -148,6 +158,34 @@ public class ElkEntity extends Animal {
     public void lureTo(Vec3 pos, int ticks) {
         this.luredPos = pos;
         this.luredTicks = ticks;
+    }
+
+    // ---- calves and mothers ----
+    public boolean isCalf() { return isBaby() || getAgeYears() < 1; }
+
+    public void setMotherId(@Nullable UUID id) { this.motherId = id; }
+
+    /**
+     * The cow this calf follows. Uses the stored mother if she is alive; otherwise the calf
+     * is adopted by the nearest adult cow, who then becomes its mother.
+     */
+    @Nullable
+    public ElkEntity findMother() {
+        if (!(this.level() instanceof ServerLevel server)) return null;
+        if (motherId != null && server.getEntity(motherId) instanceof ElkEntity m && m.isAlive()) return m;
+        ElkEntity best = null;
+        double bestDist = Double.MAX_VALUE;
+        List<ElkEntity> cows = server.getEntitiesOfClass(ElkEntity.class, getBoundingBox().inflate(24.0),
+                e -> e != this && !e.isBull() && !e.isCalf() && e.isAlive());
+        for (ElkEntity cow : cows) {
+            double d = this.distanceToSqr(cow);
+            if (d < bestDist) {
+                bestDist = d;
+                best = cow;
+            }
+        }
+        if (best != null) motherId = best.getUUID();
+        return best;
     }
 
     // Bigger, older bulls with bigger antlers are more dominant.
@@ -226,6 +264,7 @@ public class ElkEntity extends Animal {
         calf.setGenes(ElkGenes.breed(mother.getGenes(), fatherGenes, level.getRandom()));
         calf.setBull(level.getRandom().nextBoolean());
         calf.setAgeYears(0);
+        calf.setMotherId(mother.getUUID());
         return calf;
     }
 
@@ -301,6 +340,7 @@ public class ElkEntity extends Animal {
         tag.putBoolean("Bull", isBull());
         tag.putInt("AgeYears", getAgeYears());
         tag.putInt("AgeTicks", ageTicks);
+        if (motherId != null) tag.putUUID("MotherId", motherId);
         genes.save(tag);
     }
 
@@ -311,6 +351,7 @@ public class ElkEntity extends Animal {
         setBull(tag.getBoolean("Bull"));
         setAgeYears(tag.getInt("AgeYears"));
         this.ageTicks = tag.getInt("AgeTicks");
+        if (tag.hasUUID("MotherId")) this.motherId = tag.getUUID("MotherId");
         if (tag.contains("Mass0")) setGenes(ElkGenes.load(tag));
     }
 }
