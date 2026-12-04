@@ -41,6 +41,8 @@ public class ElkEntity extends Animal {
             SynchedEntityData.defineId(ElkEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<CompoundTag> DATA_GENES =
             SynchedEntityData.defineId(ElkEntity.class, EntityDataSerializers.COMPOUND_TAG);
+    private static final EntityDataAccessor<Boolean> DATA_LYING =
+            SynchedEntityData.defineId(ElkEntity.class, EntityDataSerializers.BOOLEAN);
 
     private ElkGenes genes = ElkGenes.random(RandomSource.create());
     private int ageTicks;
@@ -49,6 +51,8 @@ public class ElkEntity extends Animal {
     private int duelCooldown = 600;
     private Vec3 luredPos;
     private int luredTicks;
+    private float lyingAmount;    // 0 = standing, 1 = fully lying down (eases between the two)
+    private float lyingAmountO;
 
     public ElkEntity(EntityType<? extends Animal> type, Level level) {
         super(type, level);
@@ -70,6 +74,7 @@ public class ElkEntity extends Animal {
         this.entityData.define(DATA_ALPHA, false);
         this.entityData.define(DATA_AGE, 3);
         this.entityData.define(DATA_GENES, new CompoundTag());
+        this.entityData.define(DATA_LYING, false);
     }
 
     @Override
@@ -80,6 +85,7 @@ public class ElkEntity extends Animal {
         this.goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.6, true));   // the charge
         this.goalSelector.addGoal(3, new LuredByBugleGoal(this, 1.3));
         this.goalSelector.addGoal(4, new BreedGoal(this, 1.0));
+        this.goalSelector.addGoal(5, new ElkRestGoal(this));                  // lie down for a rest now and then
         this.goalSelector.addGoal(5, new FollowAlphaGoal(this, 1.1));
         this.goalSelector.addGoal(6, new SeekWaterGoal(this, 1.0));
         this.goalSelector.addGoal(7, new EatBlockGoal(this));
@@ -100,6 +106,10 @@ public class ElkEntity extends Animal {
     public void setAgeYears(int v) { this.entityData.set(DATA_AGE, Mth.clamp(v, 0, MAX_AGE)); }
     public ElkGenes getGenes() { return genes; }
 
+    public boolean isLying() { return this.entityData.get(DATA_LYING); }
+    public void setLying(boolean v) { this.entityData.set(DATA_LYING, v); }
+    public float getLyingAmount(float partialTick) { return Mth.lerp(partialTick, lyingAmountO, lyingAmount); }
+
     public void setGenes(ElkGenes g) {
         this.genes = g;
         CompoundTag tag = new CompoundTag();
@@ -114,6 +124,14 @@ public class ElkEntity extends Animal {
             CompoundTag tag = this.entityData.get(DATA_GENES);
             if (tag.contains("Mass0")) this.genes = ElkGenes.load(tag);
         }
+        if (key == DATA_LYING) this.refreshDimensions();
+    }
+
+    // A lying elk is lower, so its hitbox is shorter too.
+    @Override
+    public EntityDimensions getDimensions(Pose pose) {
+        EntityDimensions dims = super.getDimensions(pose);
+        return isLying() ? dims.scale(1.0f, 0.6f) : dims;
     }
 
     public ElkLook getLook() { return ElkLook.of(genes, getAgeYears(), isBull(), getUUID().hashCode()); }
@@ -169,10 +187,12 @@ public class ElkEntity extends Animal {
     @Override
     public boolean hurt(DamageSource source, float amount) {
         boolean result = super.hurt(source, amount);
-        if (result && !this.level().isClientSide
-                && source.getEntity() instanceof LivingEntity attacker && !(attacker instanceof ElkEntity)) {
-            for (ElkEntity other : this.level().getEntitiesOfClass(ElkEntity.class, getBoundingBox().inflate(24.0))) {
-                if (other != this) other.setLastHurtByMob(attacker);   // the herd bolts
+        if (result && !this.level().isClientSide) {
+            setLying(false);   // hurt elk jump straight up
+            if (source.getEntity() instanceof LivingEntity attacker && !(attacker instanceof ElkEntity)) {
+                for (ElkEntity other : this.level().getEntitiesOfClass(ElkEntity.class, getBoundingBox().inflate(24.0))) {
+                    if (other != this) other.setLastHurtByMob(attacker);   // the herd bolts
+                }
             }
         }
         return result;
@@ -228,6 +248,15 @@ public class ElkEntity extends Animal {
     }
 
     // ---- every tick ----
+    @Override
+    public void tick() {
+        super.tick();
+        // Ease between standing and lying so the elk settles down and gets up smoothly.
+        lyingAmountO = lyingAmount;
+        float target = isLying() ? 1.0f : 0.0f;
+        lyingAmount += Mth.clamp(target - lyingAmount, -0.06f, 0.06f);
+    }
+
     @Override
     public void aiStep() {
         super.aiStep();
