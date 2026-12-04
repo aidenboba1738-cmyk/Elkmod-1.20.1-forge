@@ -14,7 +14,7 @@ public class ElkLook {
     public final boolean bull;
     public final int points, tinesLeft, tinesRight, coat;
     public final float antlerScale, bodyScale, tintR, tintG, tintB;
-    /** How long the beams and tines are. Use this for antler length in the model. */
+    /** Overall antler size used by the model: antlerScale times the length multiplier. */
     public final float lengthScale;
     /** 0 = no palmation, otherwise how wide the palm is. */
     public final float palmation;
@@ -52,7 +52,7 @@ public class ElkLook {
         if (rightSmaller) right = Math.max(0, right - diff); else left = Math.max(0, left - diff);
         float growth = 0.5f + 0.5f * Math.min(1f, age / 8f);
         float antlerScale = growth * (g.mass() + g.length()) / 2f;
-        float lengthScale = growth * g.length() * ANTLER_LENGTH_MULTIPLIER;
+        float lengthScale = antlerScale * ANTLER_LENGTH_MULTIPLIER;   // same as before, doubled
 
         boolean mature = bull && pts >= MATURE_POINTS;
         float palm = mature ? g.palmationValue() : 0f;
