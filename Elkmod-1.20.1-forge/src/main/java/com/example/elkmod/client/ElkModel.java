@@ -14,16 +14,15 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
 // Bulky vanilla-style bull elk: deep chest, thick dark neck with a throat mane, blocky head,
-// sturdy legs. The antlers come from the "Antlers n' Horns" elk model (converted to vanilla model
-// parts): a realistic elk rack (beams sweeping back, brow tines forward), and up to 7 tines that the genes can show.
-// Genes can also add a palm (flat paddle on the rear beam) and a drop tine (hangs down off the beam).
+// sturdy legs. The antlers feature a realistic elk rack (beams sweeping back, brow tines forward,
+// tapered tines, skull burr, and multi-part sculpted palm).
 // Texture sheet is 128x64 (see elk_*.png).
 public class ElkModel extends EntityModel<ElkEntity> {
     public static final ModelLayerLocation LAYER =
             new ModelLayerLocation(new ResourceLocation(ElkMod.MOD_ID, "elk"), "main");
 
     private final ModelPart root, head, legFL, legFR, legBL, legBR, antlerL, antlerR;
-    // Tine slots 0-6, in the order they appear as an elk grows: brow, bez, trez, royal, sword, then the short top points.
+    // Tine slots 0-6: brow, bez, trez, royal, sword, then the short top points.
     private final ModelPart[] tinesL = new ModelPart[7];
     private final ModelPart[] tinesR = new ModelPart[7];
     // Gene extras: the palm sits on the rear beam (tine slot 3), the drop tine hangs off the main beam.
@@ -47,43 +46,36 @@ public class ElkModel extends EntityModel<ElkEntity> {
         this.dropR = antlerR.getChild("b").getChild("drop");
     }
 
-    // Finds each tine slot in the antler's part tree (see addAntler for where they hang).
+    // Finds each tine slot in the antler's part tree.
     private static void bind(ModelPart antler, ModelPart[] tines) {
         ModelPart b0 = antler.getChild("b");
         ModelPart b1 = b0.getChild("b_1");
         ModelPart b2 = b1.getChild("b_2");
         ModelPart b3 = b2.getChild("b_3");
         ModelPart b4 = b3.getChild("b_4");
-        ModelPart b5 = b4.getChild("b_5");
         tines[0] = b0.getChild("tine_0");
         tines[1] = b1.getChild("tine_1");
         tines[2] = b2.getChild("tine_2");
         tines[3] = b3.getChild("tine_3");
         tines[4] = b4.getChild("tine_4");
-        tines[5] = b5.getChild("tine_5");
-        tines[6] = b5.getChild("tine_6");
+        tines[5] = b4.getChild("tine_5");
+        tines[6] = b4.getChild("tine_6");
     }
 
-    private static final float EIGHTH_TURN = 0.785f;
-
-    // Antlers are built from "limbs": chains of thin round segments, each pointing along its own -y
-    // axis (up on the head). Every segment can bend a little (x = back/forward, z = in/out) relative
-    // to the one before it, which is how the beams and tines curve. Each segment gets a second box
-    // turned 45 degrees about its long axis, so the cross-section looks round instead of square.
-    // segs = {length, thickness, bendX, bendZ}; bendZ is mirrored by side (+1 left, -1 right).
+    // segs = {length, thickness, bendX, bendY, bendZ}; bendY and bendZ are mirrored by side (+1 left, -1 right).
     private static PartDefinition[] limb(PartDefinition parent, String name, PartPose first, float[][] segs, float side) {
         PartDefinition[] out = new PartDefinition[segs.length];
         PartDefinition prev = null;
         for (int i = 0; i < segs.length; i++) {
             float len = segs[i][0], t = segs[i][1];
             PartPose pose = i == 0 ? first
-                    : PartPose.offsetAndRotation(0f, -segs[i - 1][0], 0f, segs[i][2], 0f, segs[i][3] * side);
+                    : PartPose.offsetAndRotation(0f, -segs[i - 1][0], 0f,
+                            segs[i][2], segs[i][3] * side, segs[i][4] * side);
             PartDefinition p = i == 0 ? parent : prev;
-            CubeListBuilder box = CubeListBuilder.create().texOffs(32, 36).addBox(-t / 2f, -len, -t / 2f, t, len, t);
-            PartDefinition seg = p.addOrReplaceChild(i == 0 ? name : name + "_" + i, box, pose);
-            seg.addOrReplaceChild("r", box, PartPose.offsetAndRotation(0f, 0f, 0f, 0f, EIGHTH_TURN, 0f));
-            out[i] = seg;
-            prev = seg;
+            CubeListBuilder box = CubeListBuilder.create()
+                    .texOffs(32, 36).addBox(-t / 2f, -len, -t / 2f, t, len, t);
+            prev = p.addOrReplaceChild(i == 0 ? name : name + "_" + i, box, pose);
+            out[i] = prev;
         }
         return out;
     }
@@ -92,44 +84,81 @@ public class ElkModel extends EntityModel<ElkEntity> {
         return PartPose.offsetAndRotation(x, y, z, rx, ry, rz);
     }
 
-    // n segments adding up to `total` length, thickness tapering from t0 to t1, each segment bending by
-    // (bx, bz) from the one before it (the first segment does not bend).
-    private static float[][] chain(int n, float total, float t0, float t1, float bx, float bz) {
+    // n segments adding up to `total` length, tapering from t0 to t1, bending by (bx, by, bz) per joint.
+    private static float[][] chain(int n, float total, float t0, float t1, float bx, float by, float bz) {
         float[][] out = new float[n][];
         for (int i = 0; i < n; i++) {
             float f = n > 1 ? (float) i / (n - 1) : 0f;
-            out[i] = new float[]{total / n, t0 + (t1 - t0) * f, i == 0 ? 0f : bx, i == 0 ? 0f : bz};
+            out[i] = new float[]{
+                    total / n,
+                    t0 + (t1 - t0) * f,
+                    i == 0 ? 0f : bx,
+                    i == 0 ? 0f : by,
+                    i == 0 ? 0f : bz
+            };
         }
         return out;
     }
 
     private static float[][] chain(int n, float total, float t0, float t1, float bx) {
-        return chain(n, total, t0, t1, bx, 0f);
+        return chain(n, total, t0, t1, bx, 0f, 0f);
     }
 
-    // Shaped after real elk (Boone & Crockett / RMEF field-judging guides): the main beam goes up and a
-    // little back, then curves rearward toward its tip, and the points grow forward and outward off it.
-    // Two long tines point forward (brow, bez) with their tips curving up, the third (trez) comes off the
-    // side, and the royal and sword tines rise from the upper beam, with short 6th and 7th points near
-    // the top. The beam itself is about 24 units long at full size.
-    // Slots: 0 brow, 1 bez, 2 trez, 3 royal (carries the palm), 4 sword, 5 and 6 short top points.
     private static void addAntler(PartDefinition head, String name, float s) {
-        PartDefinition a = head.addOrReplaceChild(name, CubeListBuilder.create(), PartPose.offset(3f * s, -4.4f, 0f));
-        PartDefinition[] b = limb(a, "b", at(0f, 0f, 0f, -0.72f, 0f, 0.66f * s), chain(6, 24f, 1.9f, 0.7f, -0.17f, -0.075f), s);
+        PartDefinition a = head.addOrReplaceChild(name, CubeListBuilder.create(), PartPose.offset(2.8f * s, -4.4f, -0.5f));
 
-        limb(b[0], "tine_0", at(0f, -0.8f, -0.6f, 1.45f, 0f, 0.30f * s), chain(4, 9.5f, 1.0f, 0.5f, -0.26f), s);
-        limb(b[1], "tine_1", at(0f, -0.2f, 0f, 1.30f, 0f, 0.45f * s), chain(4, 9.0f, 0.95f, 0.5f, -0.26f), s);
-        limb(b[2], "tine_2", at(0f, -0.2f, 0f, 1.00f, 0f, 0.65f * s), chain(4, 7.5f, 0.9f, 0.45f, -0.22f, -0.04f), s);
-        PartDefinition t3 = limb(b[3], "tine_3", at(0f, -0.2f, 0f, 0.95f, 0f, 0.40f * s), chain(4, 10f, 0.9f, 0.5f, -0.18f, -0.03f), s)[0];
-        limb(b[4], "tine_4", at(0f, -0.2f, 0f, 0.85f, 0f, 0.35f * s), chain(3, 6.5f, 0.75f, 0.45f, -0.2f), s);
-        limb(b[5], "tine_5", at(0f, -0.4f, 0f, 0.80f, 0f, 0.30f * s), chain(3, 4.5f, 0.6f, 0.4f, -0.2f), s);
-        limb(b[5], "tine_6", at(0f, -2.2f, 0f, 0.60f, 0f, -0.30f * s), chain(3, 4.0f, 0.55f, 0.4f, -0.2f), s);
+        // Custom 5-segment main beam: flares wide at the base, sweeps back, then hooks inward at the crown.
+        float[][] beamSegs = new float[][]{
+                {4.2f, 2.2f,  0.00f,  0.00f,  0.00f}, // b   (thick base)
+                {4.8f, 1.9f, -0.22f, -0.06f, -0.14f}, // b_1 (sweeps back & up)
+                {5.0f, 1.6f, -0.28f, -0.08f, -0.18f}, // b_2 (begins curving inward)
+                {4.8f, 1.3f, -0.26f, -0.05f, -0.22f}, // b_3 (royal junction, hooks in)
+                {4.5f, 0.9f, -0.20f,  0.00f, -0.16f}  // b_4 (tapered crown tip)
+        };
+        PartDefinition[] b = limb(a, "b", at(0f, 0f, 0f, -0.68f, -0.12f * s, 0.68f * s), beamSegs, s);
 
-        // Palm: a flat paddle on the royal tine. Wider along x for higher palmation.
-        t3.addOrReplaceChild("palm", CubeListBuilder.create().texOffs(32, 36).addBox(-2f, -4f, -0.3f, 4f, 4f, 0.6f),
-                PartPose.offset(0f, -1.0f, 0f));
-        // Drop tine: hangs down and forward off the base of the main beam (longer along y for a higher value).
-        limb(b[0], "drop", at(0f, -2.0f, -0.4f, 2.5f, 0f, 0.2f * s), chain(2, 5.4f, 0.8f, 0.7f, -0.2f), s);
+        // Burr / coronet ring at the skull base
+        b[0].addOrReplaceChild("burr", CubeListBuilder.create()
+                .texOffs(32, 36).addBox(-1.4f, -1.0f, -1.4f, 2.8f, 1.0f, 2.8f), PartPose.ZERO);
+
+        // 0: Brow tine — sweeps low and forward over the eye, then curls upward at the tip
+        limb(b[0], "tine_0", at(0f, -1.1f, -0.6f, 1.55f, -0.22f * s, 0.18f * s),
+                chain(3, 9.5f, 1.25f, 0.65f, -0.38f, 0.05f, -0.06f), s);
+
+        // 1: Bez tine — closely tracks the brow tine, slightly higher and wider
+        limb(b[1], "tine_1", at(0f, -0.5f, -0.4f, 1.42f, -0.16f * s, 0.28f * s),
+                chain(3, 9.2f, 1.20f, 0.65f, -0.36f, 0.04f, -0.08f), s);
+
+        // 2: Trez tine — juts forward-outward from mid-beam with a strong upward hook
+        limb(b[2], "tine_2", at(0f, -0.4f, -0.3f, 1.15f, -0.10f * s, 0.42f * s),
+                chain(3, 8.2f, 1.15f, 0.65f, -0.34f, 0.00f, -0.12f), s);
+
+        // 3: Royal (4th) tine — the heaviest, longest upper point rising off the back-sweep
+        PartDefinition t3 = limb(b[3], "tine_3", at(0f, -0.3f, -0.2f, 0.92f, 0.05f * s, 0.34f * s),
+                chain(3, 10.5f, 1.30f, 0.70f, -0.26f, 0.00f, -0.10f), s)[0];
+
+        // 4: Sword (5th) tine — rises vertically off the upper beam
+        limb(b[4], "tine_4", at(0f, -0.2f, 0f, 0.78f, 0.08f * s, 0.28f * s),
+                chain(2, 6.8f, 1.05f, 0.60f, -0.28f), s);
+
+        // 5 & 6: Crown points — forked top points near the beam tip
+        limb(b[4], "tine_5", at(0f, -1.4f, 0f, 0.65f, 0.12f * s, 0.24f * s),
+                chain(2, 4.8f, 0.95f, 0.55f, -0.24f), s);
+        limb(b[4], "tine_6", at(0f, -2.8f, 0f, 0.45f, -0.10f * s, -0.26f * s),
+                chain(2, 4.2f, 0.85f, 0.50f, -0.20f), s);
+
+        // Sculpted Palm: tapered paddle on the royal tine with small serrated crown fingerlets
+        t3.addOrReplaceChild("palm", CubeListBuilder.create()
+                        .texOffs(32, 36).addBox(-1.6f, -3.5f, -0.55f, 3.2f, 3.5f, 1.1f)
+                        .texOffs(32, 36).addBox(-2.2f, -5.5f, -0.45f, 4.4f, 2.2f, 0.9f)
+                        .texOffs(32, 36).addBox(-2.0f, -6.8f, -0.35f, 1.0f, 1.4f, 0.7f)
+                        .texOffs(32, 36).addBox(-0.4f, -7.2f, -0.35f, 0.9f, 1.8f, 0.7f)
+                        .texOffs(32, 36).addBox(1.1f, -6.6f, -0.35f, 1.0f, 1.2f, 0.7f),
+                PartPose.offset(0f, -1.2f, 0f));
+
+        // Drop tine: thicker base tapering to a sharp downward point
+        limb(b[0], "drop", at(0f, -2.2f, -0.3f, 2.55f, 0f, 0.18f * s),
+                chain(2, 5.6f, 1.15f, 0.60f, -0.18f), s);
     }
 
     public static LayerDefinition createBodyLayer() {
@@ -216,17 +245,16 @@ public class ElkModel extends EntityModel<ElkEntity> {
         // The palm rides on the rear beam, so it only shows when that tine does.
         palmL.visible = look.palmation > 0f;
         palmR.visible = look.palmation > 0f;
-        palmL.xScale = palmR.xScale = 0.6f + 0.6f * look.palmation;   // wider palm for higher palmation
+        palmL.xScale = palmR.xScale = 0.55f + 0.55f * look.palmation;   // wider palm for higher palmation
         dropL.visible = look.dropTineLeft > 0f;
         dropR.visible = look.dropTineRight > 0f;
         dropL.yScale = 0.6f + 0.8f * look.dropTineLeft;               // longer drop tine for higher value
         dropR.yScale = 0.6f + 0.8f * look.dropTineRight;
+        // Grow or shrink each antler around its own base.
+        antlerL.xScale = antlerL.yScale = antlerL.zScale = look.lengthScale;
+        antlerR.xScale = antlerR.yScale = antlerR.zScale = look.lengthScale;
         pose.pushPose();
         head.translateAndRotate(pose);
-        // Grow or shrink the antlers around their base. lengthScale already includes the 2x length.
-        pose.translate(0f, -4.4f / 16f, 0f);
-        pose.scale(look.lengthScale, look.lengthScale, look.lengthScale);
-        pose.translate(0f, 4.4f / 16f, 0f);
         antlerL.visible = true;
         antlerR.visible = true;
         antlerL.render(pose, buf, light, overlay, r * look.tintR, g * look.tintG, b * look.tintB, a);
