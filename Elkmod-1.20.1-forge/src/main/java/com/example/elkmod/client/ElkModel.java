@@ -14,8 +14,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
 // Bulky vanilla-style bull elk: deep chest, thick dark neck with a throat mane, blocky head,
-// sturdy legs. The antlers feature a realistic elk rack (beams sweeping back, brow tines forward,
-// tapered tines, skull burr, and multi-part sculpted palm).
+// sturdy legs. Features a massive, trophy-grade bull elk rack with wide-sweeping beams,
+// long forward brow tines, prominent burr, and sculpted palm.
 // Texture sheet is 128x64 (see elk_*.png).
 public class ElkModel extends EntityModel<ElkEntity> {
     public static final ModelLayerLocation LAYER =
@@ -105,60 +105,60 @@ public class ElkModel extends EntityModel<ElkEntity> {
     }
 
     private static void addAntler(PartDefinition head, String name, float s) {
-        PartDefinition a = head.addOrReplaceChild(name, CubeListBuilder.create(), PartPose.offset(2.8f * s, -4.4f, -0.5f));
+        PartDefinition a = head.addOrReplaceChild(name, CubeListBuilder.create(), PartPose.offset(3.2f * s, -4.6f, -0.6f));
 
-        // Custom 5-segment main beam: flares wide at the base, sweeps back, then hooks inward at the crown.
+        // Epic, massive 5-segment main beam: wider spread, dramatic rearward sweep, hooking inward at the crown.
         float[][] beamSegs = new float[][]{
-                {4.2f, 2.2f,  0.00f,  0.00f,  0.00f}, // b   (thick base)
-                {4.8f, 1.9f, -0.22f, -0.06f, -0.14f}, // b_1 (sweeps back & up)
-                {5.0f, 1.6f, -0.28f, -0.08f, -0.18f}, // b_2 (begins curving inward)
-                {4.8f, 1.3f, -0.26f, -0.05f, -0.22f}, // b_3 (royal junction, hooks in)
-                {4.5f, 0.9f, -0.20f,  0.00f, -0.16f}  // b_4 (tapered crown tip)
+                {4.5f, 2.4f,  0.00f,  0.00f,  0.00f}, // b   (heavy, thick base)
+                {5.2f, 2.0f, -0.32f, -0.08f, -0.16f}, // b_1 (sweeps strongly back & out)
+                {5.5f, 1.7f, -0.38f, -0.10f, -0.22f}, // b_2 (dramatic rearward curve)
+                {5.2f, 1.4f, -0.32f, -0.06f, -0.26f}, // b_3 (royal junction, hooking inward)
+                {4.8f, 1.0f, -0.24f,  0.00f, -0.20f}  // b_4 (massive crown tip)
         };
-        PartDefinition[] b = limb(a, "b", at(0f, 0f, 0f, -0.68f, -0.12f * s, 0.68f * s), beamSegs, s);
+        PartDefinition[] b = limb(a, "b", at(0f, 0f, 0f, -0.75f, -0.15f * s, 0.75f * s), beamSegs, s);
 
-        // Burr / coronet ring at the skull base
+        // Prominent burr / coronet ring at the skull base
         b[0].addOrReplaceChild("burr", CubeListBuilder.create()
-                .texOffs(32, 36).addBox(-1.4f, -1.0f, -1.4f, 2.8f, 1.0f, 2.8f), PartPose.ZERO);
+                .texOffs(32, 36).addBox(-1.5f, -1.1f, -1.5f, 3.0f, 1.1f, 3.0f), PartPose.ZERO);
 
-        // 0: Brow tine — sweeps low and forward over the eye, then curls upward at the tip
-        limb(b[0], "tine_0", at(0f, -1.1f, -0.6f, 1.55f, -0.22f * s, 0.18f * s),
-                chain(3, 9.5f, 1.25f, 0.65f, -0.38f, 0.05f, -0.06f), s);
+        // 0: Brow tine — exceptionally long, sweeping low and far forward over the face
+        limb(b[0], "tine_0", at(0f, -1.2f, -0.7f, 1.65f, -0.25f * s, 0.20f * s),
+                chain(3, 11.0f, 1.35f, 0.70f, -0.42f, 0.06f, -0.07f), s);
 
-        // 1: Bez tine — closely tracks the brow tine, slightly higher and wider
-        limb(b[1], "tine_1", at(0f, -0.5f, -0.4f, 1.42f, -0.16f * s, 0.28f * s),
-                chain(3, 9.2f, 1.20f, 0.65f, -0.36f, 0.04f, -0.08f), s);
+        // 1: Bez tine — long, sweeping parallel above the brow tine
+        limb(b[1], "tine_1", at(0f, -0.6f, -0.5f, 1.50f, -0.18f * s, 0.32f * s),
+                chain(3, 10.2f, 1.30f, 0.70f, -0.38f, 0.05f, -0.09f), s);
 
-        // 2: Trez tine — juts forward-outward from mid-beam with a strong upward hook
-        limb(b[2], "tine_2", at(0f, -0.4f, -0.3f, 1.15f, -0.10f * s, 0.42f * s),
-                chain(3, 8.2f, 1.15f, 0.65f, -0.34f, 0.00f, -0.12f), s);
+        // 2: Trez tine — prominent third point juts forward and up from the middle beam
+        limb(b[2], "tine_2", at(0f, -0.5f, -0.4f, 1.25f, -0.12f * s, 0.46f * s),
+                chain(3, 9.0f, 1.20f, 0.65f, -0.36f, 0.00f, -0.14f), s);
 
-        // 3: Royal (4th) tine — the heaviest, longest upper point rising off the back-sweep
-        PartDefinition t3 = limb(b[3], "tine_3", at(0f, -0.3f, -0.2f, 0.92f, 0.05f * s, 0.34f * s),
-                chain(3, 10.5f, 1.30f, 0.70f, -0.26f, 0.00f, -0.10f), s)[0];
+        // 3: Royal (4th) tine — massive upper point rising off the back curve
+        PartDefinition t3 = limb(b[3], "tine_3", at(0f, -0.4f, -0.2f, 0.98f, 0.06f * s, 0.38f * s),
+                chain(3, 11.5f, 1.35f, 0.70f, -0.28f, 0.00f, -0.12f), s)[0];
 
-        // 4: Sword (5th) tine — rises vertically off the upper beam
-        limb(b[4], "tine_4", at(0f, -0.2f, 0f, 0.78f, 0.08f * s, 0.28f * s),
-                chain(2, 6.8f, 1.05f, 0.60f, -0.28f), s);
+        // 4: Sword (5th) tine — tall point rising near the crown
+        limb(b[4], "tine_4", at(0f, -0.3f, 0f, 0.82f, 0.10f * s, 0.32f * s),
+                chain(2, 7.5f, 1.10f, 0.60f, -0.30f), s);
 
-        // 5 & 6: Crown points — forked top points near the beam tip
-        limb(b[4], "tine_5", at(0f, -1.4f, 0f, 0.65f, 0.12f * s, 0.24f * s),
-                chain(2, 4.8f, 0.95f, 0.55f, -0.24f), s);
-        limb(b[4], "tine_6", at(0f, -2.8f, 0f, 0.45f, -0.10f * s, -0.26f * s),
-                chain(2, 4.2f, 0.85f, 0.50f, -0.20f), s);
+        // 5 & 6: Crown points — dramatic fork at the top of the beam
+        limb(b[4], "tine_5", at(0f, -1.5f, 0f, 0.70f, 0.14f * s, 0.28f * s),
+                chain(2, 5.5f, 1.00f, 0.55f, -0.26f), s);
+        limb(b[4], "tine_6", at(0f, -3.0f, 0f, 0.48f, -0.12f * s, -0.28f * s),
+                chain(2, 4.8f, 0.90f, 0.50f, -0.22f), s);
 
-        // Sculpted Palm: tapered paddle on the royal tine with small serrated crown fingerlets
+        // Sculpted Palm: larger, wider paddle on the royal tine with multi-tiered crown tips
         t3.addOrReplaceChild("palm", CubeListBuilder.create()
-                        .texOffs(32, 36).addBox(-1.6f, -3.5f, -0.55f, 3.2f, 3.5f, 1.1f)
-                        .texOffs(32, 36).addBox(-2.2f, -5.5f, -0.45f, 4.4f, 2.2f, 0.9f)
-                        .texOffs(32, 36).addBox(-2.0f, -6.8f, -0.35f, 1.0f, 1.4f, 0.7f)
-                        .texOffs(32, 36).addBox(-0.4f, -7.2f, -0.35f, 0.9f, 1.8f, 0.7f)
-                        .texOffs(32, 36).addBox(1.1f, -6.6f, -0.35f, 1.0f, 1.2f, 0.7f),
+                        .texOffs(32, 36).addBox(-1.8f, -3.8f, -0.6f, 3.6f, 3.8f, 1.2f)
+                        .texOffs(32, 36).addBox(-2.5f, -6.0f, -0.5f, 5.0f, 2.4f, 1.0f)
+                        .texOffs(32, 36).addBox(-2.2f, -7.4f, -0.4f, 1.1f, 1.5f, 0.8f)
+                        .texOffs(32, 36).addBox(-0.5f, -7.8f, -0.4f, 1.0f, 2.0f, 0.8f)
+                        .texOffs(32, 36).addBox(1.2f, -7.2f, -0.4f, 1.1f, 1.4f, 0.8f),
                 PartPose.offset(0f, -1.2f, 0f));
 
-        // Drop tine: thicker base tapering to a sharp downward point
-        limb(b[0], "drop", at(0f, -2.2f, -0.3f, 2.55f, 0f, 0.18f * s),
-                chain(2, 5.6f, 1.15f, 0.60f, -0.18f), s);
+        // Drop tine: dramatic, longer drop tine hanging off the base beam
+        limb(b[0], "drop", at(0f, -2.4f, -0.3f, 2.65f, 0f, 0.20f * s),
+                chain(2, 6.2f, 1.20f, 0.60f, -0.20f), s);
     }
 
     public static LayerDefinition createBodyLayer() {
