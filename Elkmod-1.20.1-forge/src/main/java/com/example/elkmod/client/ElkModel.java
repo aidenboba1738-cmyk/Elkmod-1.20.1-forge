@@ -14,7 +14,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
 // Bulky vanilla-style bull elk: deep chest, thick dark neck with a throat mane, blocky head,
-// sturdy legs. Features a massive, trophy-grade bull elk rack with wide-sweeping beams,
+// sturdy legs. Features a massive, trophy-grade bull elk rack with wide-sweeping open beams,
 // long forward brow tines, prominent burr, and sculpted palm.
 // Texture sheet is 128x64 (see elk_*.png).
 public class ElkModel extends EntityModel<ElkEntity> {
@@ -107,15 +107,15 @@ public class ElkModel extends EntityModel<ElkEntity> {
     private static void addAntler(PartDefinition head, String name, float s) {
         PartDefinition a = head.addOrReplaceChild(name, CubeListBuilder.create(), PartPose.offset(3.2f * s, -4.6f, -0.6f));
 
-        // Epic, massive 5-segment main beam: wider spread, dramatic rearward sweep, hooking inward at the crown.
+        // Fixed main beam: sweeps outward and back, keeping an open, natural crown instead of looping closed.
         float[][] beamSegs = new float[][]{
                 {4.5f, 2.4f,  0.00f,  0.00f,  0.00f}, // b   (heavy, thick base)
-                {5.2f, 2.0f, -0.32f, -0.08f, -0.16f}, // b_1 (sweeps strongly back & out)
-                {5.5f, 1.7f, -0.38f, -0.10f, -0.22f}, // b_2 (dramatic rearward curve)
-                {5.2f, 1.4f, -0.32f, -0.06f, -0.26f}, // b_3 (royal junction, hooking inward)
-                {4.8f, 1.0f, -0.24f,  0.00f, -0.20f}  // b_4 (massive crown tip)
+                {5.2f, 2.0f, -0.30f, -0.06f,  0.15f}, // b_1 (sweeps back & outward)
+                {5.5f, 1.7f, -0.35f, -0.08f,  0.22f}, // b_2 (flares wide to the sides)
+                {5.2f, 1.4f, -0.28f, -0.05f,  0.18f}, // b_3 (reaches upward)
+                {4.8f, 1.0f, -0.18f,  0.00f,  0.10f}  // b_4 (open crown tip)
         };
-        PartDefinition[] b = limb(a, "b", at(0f, 0f, 0f, -0.75f, -0.15f * s, 0.75f * s), beamSegs, s);
+        PartDefinition[] b = limb(a, "b", at(0f, 0f, 0f, -0.70f, -0.12f * s, 0.65f * s), beamSegs, s);
 
         // Prominent burr / coronet ring at the skull base
         b[0].addOrReplaceChild("burr", CubeListBuilder.create()
@@ -141,13 +141,13 @@ public class ElkModel extends EntityModel<ElkEntity> {
         limb(b[4], "tine_4", at(0f, -0.3f, 0f, 0.82f, 0.10f * s, 0.32f * s),
                 chain(2, 7.5f, 1.10f, 0.60f, -0.30f), s);
 
-        // 5 & 6: Crown points — dramatic fork at the top of the beam
+        // 5 & 6: Crown points — open spread at the top of the beam
         limb(b[4], "tine_5", at(0f, -1.5f, 0f, 0.70f, 0.14f * s, 0.28f * s),
                 chain(2, 5.5f, 1.00f, 0.55f, -0.26f), s);
         limb(b[4], "tine_6", at(0f, -3.0f, 0f, 0.48f, -0.12f * s, -0.28f * s),
                 chain(2, 4.8f, 0.90f, 0.50f, -0.22f), s);
 
-        // Sculpted Palm: larger, wider paddle on the royal tine with multi-tiered crown tips
+        // Sculpted Palm: larger, wider paddle on the royal tine
         t3.addOrReplaceChild("palm", CubeListBuilder.create()
                         .texOffs(32, 36).addBox(-1.8f, -3.8f, -0.6f, 3.6f, 3.8f, 1.2f)
                         .texOffs(32, 36).addBox(-2.5f, -6.0f, -0.5f, 5.0f, 2.4f, 1.0f)
@@ -156,7 +156,7 @@ public class ElkModel extends EntityModel<ElkEntity> {
                         .texOffs(32, 36).addBox(1.2f, -7.2f, -0.4f, 1.1f, 1.4f, 0.8f),
                 PartPose.offset(0f, -1.2f, 0f));
 
-        // Drop tine: dramatic, longer drop tine hanging off the base beam
+        // Drop tine: hanging off the base beam
         limb(b[0], "drop", at(0f, -2.4f, -0.3f, 2.65f, 0f, 0.20f * s),
                 chain(2, 6.2f, 1.20f, 0.60f, -0.20f), s);
     }
