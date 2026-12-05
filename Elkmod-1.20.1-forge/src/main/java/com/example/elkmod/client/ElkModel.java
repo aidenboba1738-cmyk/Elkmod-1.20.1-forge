@@ -15,7 +15,7 @@ import net.minecraft.util.Mth;
 
 // Bulky vanilla-style bull elk: deep chest, thick dark neck with a throat mane, blocky head,
 // sturdy legs. The antlers come from the "Antlers n' Horns" elk model (converted to vanilla model
-// parts): a wide branching rack with brow tines forward, and up to 7 tines that the genes can show.
+// parts): a realistic elk rack (beams sweeping back, brow tines forward), and up to 7 tines that the genes can show.
 // Genes can also add a palm (flat paddle on the rear beam) and a drop tine (hangs down off the beam).
 // Texture sheet is 128x64 (see elk_*.png).
 public class ElkModel extends EntityModel<ElkEntity> {
@@ -23,7 +23,7 @@ public class ElkModel extends EntityModel<ElkEntity> {
             new ModelLayerLocation(new ResourceLocation(ElkMod.MOD_ID, "elk"), "main");
 
     private final ModelPart root, head, legFL, legFR, legBL, legBR, antlerL, antlerR;
-    // Tine slots 0-6, in the order they appear as an elk grows: brow, bez, mid beam, rear beam, then the tips.
+    // Tine slots 0-6, in the order they appear as an elk grows: brow, bez, trez, royal, sword, then the short top points.
     private final ModelPart[] tinesL = new ModelPart[7];
     private final ModelPart[] tinesR = new ModelPart[7];
     // Gene extras: the palm sits on the rear beam (tine slot 3), the drop tine hangs off the main beam.
@@ -39,159 +39,97 @@ public class ElkModel extends EntityModel<ElkEntity> {
         this.legBR = root.getChild("leg_br");
         this.antlerL = head.getChild("antler_l");
         this.antlerR = head.getChild("antler_r");
-        for (int i = 0; i < 5; i++) {
-            tinesL[i] = antlerL.getChild("tine_" + i);
-            tinesR[i] = antlerR.getChild("tine_" + i);
-        }
-        // Slots 5 and 6 grow off slot 3, so they only show once slot 3 does.
-        tinesL[5] = tinesL[3].getChild("tine_5");
-        tinesL[6] = tinesL[3].getChild("tine_6");
-        tinesR[5] = tinesR[3].getChild("tine_5");
-        tinesR[6] = tinesR[3].getChild("tine_6");
+        bind(antlerL, tinesL);
+        bind(antlerR, tinesR);
         this.palmL = tinesL[3].getChild("palm");
         this.palmR = tinesR[3].getChild("palm");
-        this.dropL = antlerL.getChild("drop");
-        this.dropR = antlerR.getChild("drop");
+        this.dropL = antlerL.getChild("b").getChild("drop");
+        this.dropR = antlerR.getChild("b").getChild("drop");
     }
 
-    // One antler piece: its own part (so it can be rotated). The box is made thinner, and a round beam
-    // gets a second copy turned 45 degrees about its long axis, which makes an 8-sided (round-looking)
-    // cross-section instead of a square one. Flat plates only get a bit thinner and stay flat.
-    private static final float THIN_BEAM = 0.6f;    // cross-section of thick beams (lower = thinner)
-    private static final float THIN_TINE = 0.8f;    // cross-section of thin tines
-    private static final float THIN_PLATE = 0.75f;  // thickness of flat plates
+    // Finds each tine slot in the antler's part tree (see addAntler for where they hang).
+    private static void bind(ModelPart antler, ModelPart[] tines) {
+        ModelPart b0 = antler.getChild("b");
+        ModelPart b1 = b0.getChild("b_1");
+        ModelPart b2 = b1.getChild("b_2");
+        ModelPart b3 = b2.getChild("b_3");
+        ModelPart b4 = b3.getChild("b_4");
+        ModelPart b5 = b4.getChild("b_5");
+        tines[0] = b0.getChild("tine_0");
+        tines[1] = b1.getChild("tine_1");
+        tines[2] = b2.getChild("tine_2");
+        tines[3] = b3.getChild("tine_3");
+        tines[4] = b4.getChild("tine_4");
+        tines[5] = b5.getChild("tine_5");
+        tines[6] = b5.getChild("tine_6");
+    }
+
     private static final float EIGHTH_TURN = 0.785f;
 
-    private static void cube(PartDefinition parent, String name, float ox, float oy, float oz, float rx, float ry, float rz,
-                             float bx, float by, float bz, float w, float h, float d) {
-        float cx = bx + w / 2f, cy = by + h / 2f, cz = bz + d / 2f;
-        int axis = (w >= h && w >= d) ? 0 : (h >= d ? 1 : 2);   // long axis: 0 = x, 1 = y, 2 = z
-        boolean blocky = Math.max(w, Math.max(h, d)) - Math.min(w, Math.min(h, d)) < 0.01f;   // the burr
-        float nw = w, nh = h, nd = d;
-        boolean round = false;
-        int turnAxis = axis;
-        if (blocky) {
-            nw = w * 0.75f; nh = h * 0.75f; nd = d * 0.75f;
-            round = true;
-            turnAxis = 1;
-        } else {
-            float c1 = axis == 0 ? h : w;
-            float c2 = axis == 2 ? h : d;
-            float lo = Math.min(c1, c2), hi = Math.max(c1, c2);
-            if (hi / lo <= 1.6f) {
-                float t = hi >= 1.2f ? THIN_BEAM : THIN_TINE;
-                if (axis != 0) nw = w * t;
-                if (axis != 1) nh = h * t;
-                if (axis != 2) nd = d * t;
-                round = true;
-            } else {
-                // Flat plate: thin only its thinnest side.
-                if (w <= h && w <= d) nw = w * THIN_PLATE;
-                else if (h <= w && h <= d) nh = h * THIN_PLATE;
-                else nd = d * THIN_PLATE;
-            }
+    // Antlers are built from "limbs": chains of thin round segments, each pointing along its own -y
+    // axis (up on the head). Every segment can bend a little (x = back/forward, z = in/out) relative
+    // to the one before it, which is how the beams and tines curve. Each segment gets a second box
+    // turned 45 degrees about its long axis, so the cross-section looks round instead of square.
+    // segs = {length, thickness, bendX, bendZ}; bendZ is mirrored by side (+1 left, -1 right).
+    private static PartDefinition[] limb(PartDefinition parent, String name, PartPose first, float[][] segs, float side) {
+        PartDefinition[] out = new PartDefinition[segs.length];
+        PartDefinition prev = null;
+        for (int i = 0; i < segs.length; i++) {
+            float len = segs[i][0], t = segs[i][1];
+            PartPose pose = i == 0 ? first
+                    : PartPose.offsetAndRotation(0f, -segs[i - 1][0], 0f, segs[i][2], 0f, segs[i][3] * side);
+            PartDefinition p = i == 0 ? parent : prev;
+            CubeListBuilder box = CubeListBuilder.create().texOffs(32, 36).addBox(-t / 2f, -len, -t / 2f, t, len, t);
+            PartDefinition seg = p.addOrReplaceChild(i == 0 ? name : name + "_" + i, box, pose);
+            seg.addOrReplaceChild("r", box, PartPose.offsetAndRotation(0f, 0f, 0f, 0f, EIGHTH_TURN, 0f));
+            out[i] = seg;
+            prev = seg;
         }
-        PartDefinition part = parent.addOrReplaceChild(name,
-                CubeListBuilder.create().texOffs(32, 36).addBox(cx - nw / 2f, cy - nh / 2f, cz - nd / 2f, nw, nh, nd),
-                PartPose.offsetAndRotation(ox, oy, oz, rx, ry, rz));
-        if (round) {
-            part.addOrReplaceChild("r",
-                    CubeListBuilder.create().texOffs(32, 36).addBox(-nw / 2f, -nh / 2f, -nd / 2f, nw, nh, nd),
-                    PartPose.offsetAndRotation(cx, cy, cz,
-                            turnAxis == 0 ? EIGHTH_TURN : 0f, turnAxis == 1 ? EIGHTH_TURN : 0f, turnAxis == 2 ? EIGHTH_TURN : 0f));
-        }
+        return out;
     }
 
-    // Brow tine: a chain of thin round segments that starts at the front of the beam, points forward,
-    // and bends up a little more with each segment. side = +1 for the left antler, -1 for the right
-    // (up is the opposite way along the antler's x axis on each side).
-    private static void addBrow(PartDefinition antler, float side) {
-        float curl = 0.32f * side;
-        float[] len = {1.8f, 1.7f, 1.5f, 1.3f};
-        float[] thick = {0.55f, 0.5f, 0.45f, 0.38f};
-        PartDefinition seg = null;
-        for (int i = 0; i < len.length; i++) {
-            float t = thick[i];
-            CubeListBuilder box = CubeListBuilder.create().texOffs(32, 36).addBox(-t / 2f, -t / 2f, -len[i], t, t, len[i]);
-            CubeListBuilder turned = CubeListBuilder.create().texOffs(32, 36).addBox(-t / 2f, -t / 2f, -len[i] / 2f, t, t, len[i]);
-            PartPose pose = i == 0
-                    ? PartPose.offsetAndRotation(0f, -0.7f, -5.9f, 0f, curl, 0f)
-                    : PartPose.offsetAndRotation(0f, 0f, -len[i - 1], 0f, curl, 0f);
-            PartDefinition parent = i == 0 ? antler : seg;
-            seg = parent.addOrReplaceChild(i == 0 ? "tine_0" : "s" + i, box, pose);
-            seg.addOrReplaceChild("r", turned, PartPose.offsetAndRotation(0f, 0f, -len[i] / 2f, 0f, 0f, EIGHTH_TURN));
+    private static PartPose at(float x, float y, float z, float rx, float ry, float rz) {
+        return PartPose.offsetAndRotation(x, y, z, rx, ry, rz);
+    }
+
+    // n segments adding up to `total` length, thickness tapering from t0 to t1, each segment bending by
+    // (bx, bz) from the one before it (the first segment does not bend).
+    private static float[][] chain(int n, float total, float t0, float t1, float bx, float bz) {
+        float[][] out = new float[n][];
+        for (int i = 0; i < n; i++) {
+            float f = n > 1 ? (float) i / (n - 1) : 0f;
+            out[i] = new float[]{total / n, t0 + (t1 - t0) * f, i == 0 ? 0f : bx, i == 0 ? 0f : bz};
         }
+        return out;
     }
 
-    private static void addAntlerLeft(PartDefinition head) {
-        PartDefinition a = head.addOrReplaceChild("antler_l", CubeListBuilder.create(), PartPose.offsetAndRotation(3f, -4.4f, 0f, 0.093f, 0.32f, 1.274f));
-        cube(a, "burr", 0.908f, 0.319f, 0.273f, 0.281f, -0.182f, -1.285f, -1.3f, -1.3f, -1.3f, 2.6f, 2.6f, 2.6f);
-        cube(a, "c0", -0.454f, 0.635f, -2.723f, 0.44f, -0.119f, -0.056f, -0.358f, -2.173f, -3.539f, 1.715f, 1.715f, 5.264f);
-        cube(a, "c1", -0.635f, -1.27f, 2.723f, 0.654f, 0f, 0f, -0.468f, -2.474f, -1.552f, 1.753f, 2.134f, 5.282f);
-        cube(a, "c2", -0.635f, 0f, 0f, 0.087f, 0f, 0f, -0.309f, -2.264f, -1.724f, 1.525f, 1.715f, 2.722f);
-        addBrow(a, 1f);
-        PartDefinition t1 = a.addOrReplaceChild("tine_1", CubeListBuilder.create(), PartPose.offsetAndRotation(-1.419f, 0.494f, -5.554f, -0.502f, 0.349f, -1.083f));
-        cube(t1, "c0", -0.062f, 0.679f, 1.111f, -0.698f, 0f, 0f, -0.037f, -1.441f, -1.166f, 0.629f, 0.907f, 1.962f);
-        cube(t1, "c1", 0f, -0.741f, -1.79f, -0.525f, -0.076f, 0.044f, -0.022f, -1.257f, -1.166f, 0.6f, 0.6f, 1.839f);
-        cube(t1, "c2", -0.062f, 0f, 0.062f, -0.262f, 0f, 0f, -0.022f, -1.348f, -1.166f, 0.6f, 0.722f, 1.839f);
-        PartDefinition t2 = a.addOrReplaceChild("tine_2", CubeListBuilder.create(), PartPose.offsetAndRotation(-2.36f, -1.361f, 0.817f, 1.158f, 0.045f, -1.484f));
-        cube(t2, "c0", 0f, 2.269f, -0.908f, 1.117f, 0f, 0f, 0.224f, -3.353f, 0.635f, 0.55f, 3.893f, 3.085f);
-        cube(t2, "c1", 0f, 0f, 0f, 0.812f, 0f, 0f, 0.224f, -2.958f, 0.635f, 0.55f, 2.831f, 3.086f);
-        cube(t2, "c2", -0.726f, -1.906f, 0.817f, 0.253f, 0f, 0f, 0.95f, -2.695f, 0.907f, 0.55f, 2.124f, 2.813f);
-        PartDefinition t3 = a.addOrReplaceChild("tine_3", CubeListBuilder.create(), PartPose.offsetAndRotation(0.272f, -2.904f, 5.808f, -0.093f, 0.329f, -0.44f));
-        cube(t3, "c0", -0.272f, 0f, 0f, -0.086f, 0.015f, 0.174f, -0.558f, -1.545f, -1.724f, 2.477f, 0.55f, 5.445f);
-        cube(t3, "c1", 0f, 0f, 0f, 0f, 0f, 0f, -0.977f, -0.32f, 0f, 1.5f, 0.55f, 5.627f);
-        PartDefinition t5 = t3.addOrReplaceChild("tine_5", CubeListBuilder.create(), PartPose.offsetAndRotation(-0.817f, -2.45f, 5.082f, 0.289f, 0.031f, -0.489f));
-        cube(t5, "c0", -0.091f, 2.36f, -0.907f, 1.117f, 0f, 0f, 0.27f, -2.909f, 0f, 0.55f, 3.185f, 3.721f);
-        cube(t5, "c1", -0.091f, 0f, 0.091f, 0.812f, 0f, 0f, 0.269f, -2.736f, 0.635f, 0.55f, 2.477f, 2.36f);
-        cube(t5, "c2", -0.091f, -2.087f, 2.36f, 1.379f, 0f, 0f, 0.269f, -2.382f, 0.726f, 0.55f, 1.77f, 2.904f);
-        PartDefinition t6 = t3.addOrReplaceChild("tine_6", CubeListBuilder.create(), PartPose.offsetAndRotation(0.363f, 2.36f, 5.627f, 0.014f, 0.261f, 0.054f));
-        cube(t6, "c0", 0f, -1.361f, -1.18f, -0.515f, 0f, 0f, -0.517f, -1.636f, -1.452f, 2.124f, 0.55f, 2.269f);
-        cube(t6, "c1", 0.181f, 0f, 0f, -0.909f, 0.054f, -0.069f, -0.236f, -1.727f, -1.724f, 1.56f, 0.55f, 4.356f);
-        PartDefinition t4 = a.addOrReplaceChild("tine_4", CubeListBuilder.create(), PartPose.offsetAndRotation(-5.082f, -5.808f, 7.079f, -0.366f, -0.101f, -1.005f));
-        cube(t4, "c0", 0f, 5.264f, 0.181f, 1.309f, 0f, 0f, 0.224f, -2.818f, -1.18f, 0.55f, 3.185f, 3.993f);
-        cube(t4, "c1", 0f, 1.815f, 0.726f, 1.92f, 0f, 0f, 0.224f, -2.818f, -0.363f, 0.55f, 3.185f, 3.176f);
-        cube(t4, "c2", 0f, 0f, 0f, 1.571f, 0f, 0f, 0.224f, -2.423f, 0.091f, 0.55f, 2.124f, 2.722f);
-        cube(t4, "c3", 0f, -1.906f, -0.272f, 1.091f, 0f, 0f, 0.224f, -2.141f, 0.181f, 0.55f, 1.56f, 2.541f);
-        // Palm: a broad flat paddle on the rear beam. Slightly thicker than the beam plates so no faces overlap.
-        cube(t3, "palm", 0.68f, -1.27f, 2f, 0f, 0f, 0f, -2.25f, -0.375f, 0f, 4.5f, 0.75f, 3f);
-        // Drop tine: points the opposite way to the normal tines (down on the head), off the front of the beam.
-        cube(a, "drop", 0.4f, -1f, -3f, 0f, 0f, 0f, 0f, -0.45f, -0.45f, 4.5f, 0.9f, 0.9f);
+    private static float[][] chain(int n, float total, float t0, float t1, float bx) {
+        return chain(n, total, t0, t1, bx, 0f);
     }
 
-    private static void addAntlerRight(PartDefinition head) {
-        PartDefinition a = head.addOrReplaceChild("antler_r", CubeListBuilder.create(), PartPose.offsetAndRotation(-3f, -4.4f, 0f, 0.093f, -0.32f, -1.274f));
-        cube(a, "burr", -0.908f, 0.319f, 0.273f, 0.281f, 0.182f, 1.285f, -1.3f, -1.3f, -1.3f, 2.6f, 2.6f, 2.6f);
-        cube(a, "c0", 0.454f, 0.635f, -2.723f, 0.44f, 0.119f, 0.056f, -1.357f, -2.173f, -3.539f, 1.715f, 1.715f, 5.264f);
-        cube(a, "c1", 0.635f, -1.27f, 2.723f, 0.654f, 0f, 0f, -1.285f, -2.474f, -1.552f, 1.753f, 2.134f, 5.282f);
-        cube(a, "c2", 0.635f, 0f, 0f, 0.087f, 0f, 0f, -1.216f, -2.264f, -1.724f, 1.525f, 1.715f, 2.722f);
-        addBrow(a, -1f);
-        PartDefinition t1 = a.addOrReplaceChild("tine_1", CubeListBuilder.create(), PartPose.offsetAndRotation(1.419f, 0.494f, -5.554f, -0.502f, -0.349f, 1.083f));
-        cube(t1, "c0", 0.062f, 0.679f, 1.111f, -0.698f, 0f, 0f, -0.592f, -1.441f, -1.166f, 0.629f, 0.907f, 1.962f);
-        cube(t1, "c1", 0f, -0.741f, -1.79f, -0.525f, 0.076f, -0.044f, -0.578f, -1.257f, -1.166f, 0.6f, 0.6f, 1.839f);
-        cube(t1, "c2", 0.062f, 0f, 0.062f, -0.262f, 0f, 0f, -0.578f, -1.348f, -1.166f, 0.6f, 0.722f, 1.839f);
-        PartDefinition t2 = a.addOrReplaceChild("tine_2", CubeListBuilder.create(), PartPose.offsetAndRotation(2.36f, -1.361f, 0.817f, 1.158f, -0.045f, 1.484f));
-        cube(t2, "c0", 0f, 2.269f, -0.908f, 1.117f, 0f, 0f, -0.774f, -3.353f, 0.635f, 0.55f, 3.893f, 3.085f);
-        cube(t2, "c1", 0f, 0f, 0f, 0.812f, 0f, 0f, -0.774f, -2.958f, 0.635f, 0.55f, 2.831f, 3.086f);
-        cube(t2, "c2", 0.726f, -1.906f, 0.817f, 0.253f, 0f, 0f, -1.5f, -2.695f, 0.907f, 0.55f, 2.124f, 2.813f);
-        PartDefinition t3 = a.addOrReplaceChild("tine_3", CubeListBuilder.create(), PartPose.offsetAndRotation(-0.272f, -2.904f, 5.808f, -0.093f, -0.329f, 0.44f));
-        cube(t3, "c0", 0.272f, 0f, 0f, -0.086f, -0.015f, -0.174f, -1.919f, -1.545f, -1.724f, 2.477f, 0.55f, 5.445f);
-        cube(t3, "c1", 0f, 0f, 0f, 0f, 0f, 0f, -0.523f, -0.32f, 0f, 1.5f, 0.55f, 5.627f);
-        PartDefinition t5 = t3.addOrReplaceChild("tine_5", CubeListBuilder.create(), PartPose.offsetAndRotation(0.817f, -2.45f, 5.082f, 0.289f, -0.031f, 0.489f));
-        cube(t5, "c0", 0.091f, 2.36f, -0.907f, 1.117f, 0f, 0f, -0.819f, -2.909f, 0f, 0.55f, 3.185f, 3.721f);
-        cube(t5, "c1", 0.091f, 0f, 0.091f, 0.812f, 0f, 0f, -0.82f, -2.736f, 0.635f, 0.55f, 2.477f, 2.36f);
-        cube(t5, "c2", 0.091f, -2.087f, 2.36f, 1.379f, 0f, 0f, -0.82f, -2.382f, 0.726f, 0.55f, 1.77f, 2.904f);
-        PartDefinition t6 = t3.addOrReplaceChild("tine_6", CubeListBuilder.create(), PartPose.offsetAndRotation(-0.363f, 2.36f, 5.627f, 0.014f, -0.261f, -0.054f));
-        cube(t6, "c0", 0f, -1.361f, -1.18f, -0.515f, 0f, 0f, -1.606f, -1.636f, -1.452f, 2.124f, 0.55f, 2.269f);
-        cube(t6, "c1", -0.181f, 0f, 0f, -0.909f, -0.054f, 0.069f, -1.325f, -1.727f, -1.724f, 1.56f, 0.55f, 4.356f);
-        PartDefinition t4 = a.addOrReplaceChild("tine_4", CubeListBuilder.create(), PartPose.offsetAndRotation(5.082f, -5.808f, 7.079f, -0.366f, 0.101f, 1.005f));
-        cube(t4, "c0", 0f, 5.264f, 0.181f, 1.309f, 0f, 0f, -0.774f, -2.818f, -1.18f, 0.55f, 3.185f, 3.993f);
-        cube(t4, "c1", 0f, 1.815f, 0.726f, 1.92f, 0f, 0f, -0.774f, -2.818f, -0.363f, 0.55f, 3.185f, 3.176f);
-        cube(t4, "c2", 0f, 0f, 0f, 1.571f, 0f, 0f, -0.774f, -2.423f, 0.091f, 0.55f, 2.124f, 2.722f);
-        cube(t4, "c3", 0f, -1.906f, -0.272f, 1.091f, 0f, 0f, -0.774f, -2.141f, 0.181f, 0.55f, 1.56f, 2.541f);
-        // Palm and drop tine, mirrored from the left antler.
-        cube(t3, "palm", -0.68f, -1.27f, 2f, 0f, 0f, 0f, -2.25f, -0.375f, 0f, 4.5f, 0.75f, 3f);
-        cube(a, "drop", -0.4f, -1f, -3f, 0f, 0f, 0f, -4.5f, -0.45f, -0.45f, 4.5f, 0.9f, 0.9f);
+    // Shaped after real elk (Boone & Crockett / RMEF field-judging guides): the main beam goes up and a
+    // little back, then curves rearward toward its tip, and the points grow forward and outward off it.
+    // Two long tines point forward (brow, bez) with their tips curving up, the third (trez) comes off the
+    // side, and the royal and sword tines rise from the upper beam, with short 6th and 7th points near
+    // the top. The beam itself is about 24 units long at full size.
+    // Slots: 0 brow, 1 bez, 2 trez, 3 royal (carries the palm), 4 sword, 5 and 6 short top points.
+    private static void addAntler(PartDefinition head, String name, float s) {
+        PartDefinition a = head.addOrReplaceChild(name, CubeListBuilder.create(), PartPose.offset(3f * s, -4.4f, 0f));
+        PartDefinition[] b = limb(a, "b", at(0f, 0f, 0f, -0.72f, 0f, 0.66f * s), chain(6, 24f, 1.9f, 0.7f, -0.17f, -0.075f), s);
+
+        limb(b[0], "tine_0", at(0f, -0.8f, -0.6f, 1.45f, 0f, 0.30f * s), chain(4, 9.5f, 1.0f, 0.5f, -0.26f), s);
+        limb(b[1], "tine_1", at(0f, -0.2f, 0f, 1.30f, 0f, 0.45f * s), chain(4, 9.0f, 0.95f, 0.5f, -0.26f), s);
+        limb(b[2], "tine_2", at(0f, -0.2f, 0f, 1.00f, 0f, 0.65f * s), chain(4, 7.5f, 0.9f, 0.45f, -0.22f, -0.04f), s);
+        PartDefinition t3 = limb(b[3], "tine_3", at(0f, -0.2f, 0f, 0.95f, 0f, 0.40f * s), chain(4, 10f, 0.9f, 0.5f, -0.18f, -0.03f), s)[0];
+        limb(b[4], "tine_4", at(0f, -0.2f, 0f, 0.85f, 0f, 0.35f * s), chain(3, 6.5f, 0.75f, 0.45f, -0.2f), s);
+        limb(b[5], "tine_5", at(0f, -0.4f, 0f, 0.80f, 0f, 0.30f * s), chain(3, 4.5f, 0.6f, 0.4f, -0.2f), s);
+        limb(b[5], "tine_6", at(0f, -2.2f, 0f, 0.60f, 0f, -0.30f * s), chain(3, 4.0f, 0.55f, 0.4f, -0.2f), s);
+
+        // Palm: a flat paddle on the royal tine. Wider along x for higher palmation.
+        t3.addOrReplaceChild("palm", CubeListBuilder.create().texOffs(32, 36).addBox(-2f, -4f, -0.3f, 4f, 4f, 0.6f),
+                PartPose.offset(0f, -1.0f, 0f));
+        // Drop tine: hangs down and forward off the base of the main beam (longer along y for a higher value).
+        limb(b[0], "drop", at(0f, -2.0f, -0.4f, 2.5f, 0f, 0.2f * s), chain(2, 5.4f, 0.8f, 0.7f, -0.2f), s);
     }
 
     public static LayerDefinition createBodyLayer() {
@@ -220,8 +158,8 @@ public class ElkModel extends EntityModel<ElkEntity> {
         head.addOrReplaceChild("ear_r", CubeListBuilder.create().texOffs(118, 6)
                 .addBox(-3f, -5f, -0.5f, 3f, 5f, 1f), PartPose.offsetAndRotation(-2.5f, -2f, -2f, 0f, 0f, -0.7f));
 
-        addAntlerLeft(head);
-        addAntlerRight(head);
+        addAntler(head, "antler_l", 1f);
+        addAntler(head, "antler_r", -1f);
 
         // Legs: thick upper leg, slim lower leg, dark hoof (14 tall in total).
         CubeListBuilder leg = CubeListBuilder.create()
@@ -281,8 +219,8 @@ public class ElkModel extends EntityModel<ElkEntity> {
         palmL.xScale = palmR.xScale = 0.6f + 0.6f * look.palmation;   // wider palm for higher palmation
         dropL.visible = look.dropTineLeft > 0f;
         dropR.visible = look.dropTineRight > 0f;
-        dropL.xScale = 0.6f + 0.8f * look.dropTineLeft;               // longer drop tine for higher value
-        dropR.xScale = 0.6f + 0.8f * look.dropTineRight;
+        dropL.yScale = 0.6f + 0.8f * look.dropTineLeft;               // longer drop tine for higher value
+        dropR.yScale = 0.6f + 0.8f * look.dropTineRight;
         pose.pushPose();
         head.translateAndRotate(pose);
         // Grow or shrink the antlers around their base. lengthScale already includes the 2x length.
