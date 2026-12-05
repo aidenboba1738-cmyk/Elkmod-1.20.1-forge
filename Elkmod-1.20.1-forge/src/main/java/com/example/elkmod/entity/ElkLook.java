@@ -6,7 +6,7 @@ import net.minecraft.util.Mth;
 // which is why a trophy's antlers match the elk it came from.
 public class ElkLook {
     /** Antlers are twice as long as before. Change this one number to tune it. */
-    public static final float ANTLER_LENGTH_MULTIPLIER = 2.0f;
+    public static final float ANTLER_LENGTH_MULTIPLIER = 1.4f;
 
     /** Palmation and drop tines only show on mature racks (4+ points per side). */
     private static final int MATURE_POINTS = 4;
@@ -52,7 +52,7 @@ public class ElkLook {
         if (rightSmaller) right = Math.max(0, right - diff); else left = Math.max(0, left - diff);
         float growth = 0.5f + 0.5f * Math.min(1f, age / 8f);
         float antlerScale = growth * (g.mass() + g.length()) / 2f;
-        float lengthScale = antlerScale * ANTLER_LENGTH_MULTIPLIER;   // same as before, doubled
+        float lengthScale = antlerScale * ANTLER_LENGTH_MULTIPLIER;   // antlers sized down from the old 2.0x
 
         boolean mature = bull && pts >= MATURE_POINTS;
         float palm = mature ? g.palmationValue() : 0f;
