@@ -31,7 +31,7 @@ public class ElkRenderer extends MobRenderer<ElkEntity, ElkModel> {
     }
 
     // Makes every elk a bit bigger than the genes say. Raise or lower this to taste.
-    private static final float BODY_SIZE_BOOST = 2.0f;
+    private static final float BODY_SIZE_BOOST = 1.15f;
     @Override
     protected void scale(ElkEntity elk, PoseStack pose, float partialTick) {
         float s = elk.getLook().bodyScale * BODY_SIZE_BOOST;
