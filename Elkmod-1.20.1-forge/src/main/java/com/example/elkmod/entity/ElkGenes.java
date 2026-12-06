@@ -5,9 +5,9 @@ import net.minecraft.util.RandomSource;
 
 public class ElkGenes {
     // Palmation and drop tines show if EITHER allele carries them, so the chance per allele is
-    // lower than the chance per elk: 1 - (1 - p)^2 = target. These give about 10% and 25% of elk.
-    public static final float PALMATION_ALLELE_CHANCE = 0.0513f;   // ~10% of elk are palmated
-    public static final float DROP_TINE_ALLELE_CHANCE = 0.1340f;   // ~25% of elk have drop tines
+    // lower than the chance per elk: 1 - (1 - p)^2 = target. These give about 30% and 50% of elk.
+    public static final float PALMATION_ALLELE_CHANCE = 0.1633f;   // ~30% of elk are palmated
+    public static final float DROP_TINE_ALLELE_CHANCE = 0.2929f;   // ~50% of elk have drop tines
 
     // Each gene stores two alleles, one from each parent.
     public float[] antlerMass = new float[2];
