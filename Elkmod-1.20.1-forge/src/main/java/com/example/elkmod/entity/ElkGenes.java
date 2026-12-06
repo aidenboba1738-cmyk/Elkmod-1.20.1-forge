@@ -9,7 +9,15 @@ public class ElkGenes {
     public static final float PALMATION_ALLELE_CHANCE = 0.1633f;   // ~30% of elk are palmated
     public static final float DROP_TINE_ALLELE_CHANCE = 0.2929f;   // ~50% of elk have drop tines
 
+    // Antler genetic potential (how big the rack gets at full maturity) and how common each tier is.
+    //   0 low    = 4x4          25%
+    //   1 medium = 6x6          50%
+    //   2 high   = 7x7 to 9x9   20%
+    //   3 ultra  = 10x10+        5%
+    public static final float LOW_CHANCE = 0.25f, MEDIUM_CHANCE = 0.50f, HIGH_CHANCE = 0.20f; // ultra = the rest (5%)
+
     // Each gene stores two alleles, one from each parent.
+    public int[] potential = new int[2];       // antler potential tier per allele, see above
     public float[] antlerMass = new float[2];
     public float[] antlerLength = new float[2];
     public int[] tineBonus = new int[2];
@@ -22,7 +30,13 @@ public class ElkGenes {
 
     public static ElkGenes random(RandomSource r) {
         ElkGenes g = new ElkGenes();
+        // A wild elk rolls its tier once, so exactly 25/50/20/5 percent show each tier.
+        float roll = r.nextFloat();
+        int tier = roll < LOW_CHANCE ? 0
+                : roll < LOW_CHANCE + MEDIUM_CHANCE ? 1
+                : roll < LOW_CHANCE + MEDIUM_CHANCE + HIGH_CHANCE ? 2 : 3;
         for (int i = 0; i < 2; i++) {
+            g.potential[i] = tier;
             g.antlerMass[i] = 0.7f + r.nextFloat() * 0.7f;
             g.antlerLength[i] = 0.7f + r.nextFloat() * 0.7f;
             g.tineBonus[i] = r.nextInt(4) - 1;
@@ -43,6 +57,8 @@ public class ElkGenes {
         c.antlerMass[1] = mutate(b.antlerMass[r.nextInt(2)], r, 0.7f, 1.4f);
         c.antlerLength[0] = mutate(a.antlerLength[r.nextInt(2)], r, 0.7f, 1.4f);
         c.antlerLength[1] = mutate(b.antlerLength[r.nextInt(2)], r, 0.7f, 1.4f);
+        c.potential[0] = mutateTier(a.potential[r.nextInt(2)], r);
+        c.potential[1] = mutateTier(b.potential[r.nextInt(2)], r);
         c.tineBonus[0] = a.tineBonus[r.nextInt(2)];
         c.tineBonus[1] = b.tineBonus[r.nextInt(2)];
         if (r.nextFloat() < 0.03f) c.tineBonus[r.nextInt(2)] += 1; // rare mutation
@@ -61,12 +77,41 @@ public class ElkGenes {
         return c;
     }
 
+    // Small chance for a calf to land one tier above or below what it inherited.
+    private static int mutateTier(int t, RandomSource r) {
+        if (r.nextFloat() < 0.05f) t += r.nextBoolean() ? 1 : -1;
+        return Math.max(0, Math.min(3, t));
+    }
+
     private static float mutate(float v, RandomSource r, float min, float max) {
         if (r.nextFloat() < 0.08f) v += (r.nextFloat() - 0.5f) * 0.2f;
         return Math.max(min, Math.min(max, v));
     }
 
     // Expressed (visible) values: average the two alleles.
+    // Expressed antler potential tier: average of the two alleles.
+    public int potential() { return (potential[0] + potential[1]) / 2; }
+
+    // Points per side at full maturity: low 4, medium 6, high 7-9, ultra 10-11.
+    // tineBonus decides where inside the high / ultra tiers a bull lands.
+    public int finalPoints() {
+        switch (potential()) {
+            case 0: return 4;
+            case 1: return 6;
+            case 2: return Math.max(7, Math.min(9, 8 + tines()));
+            default: return tines() >= 1 ? 11 : 10;
+        }
+    }
+
+    public String potentialName() {
+        switch (potential()) {
+            case 0: return "Low";
+            case 1: return "Medium";
+            case 2: return "High";
+            default: return "Ultra";
+        }
+    }
+
     public float mass() { return (antlerMass[0] + antlerMass[1]) / 2f; }
     public float length() { return (antlerLength[0] + antlerLength[1]) / 2f; }
     public int tines() { return (tineBonus[0] + tineBonus[1]) / 2; }
@@ -79,7 +124,7 @@ public class ElkGenes {
     public float size() { return (bodySize[0] + bodySize[1]) / 2f; }
 
     // Used by the spyglass: higher means better antler genetics.
-    public float antlerRating() { return (mass() + length()) / 2f + tines() * 0.08f; }
+    public float antlerRating() { return (mass() + length()) / 2f + potential() * 0.15f + tines() * 0.04f; }
 
     // Blonde only shows when both alleles are blonde; otherwise the darker one wins.
     public int visibleCoat() {
@@ -94,6 +139,7 @@ public class ElkGenes {
             t.putFloat("Mass" + i, antlerMass[i]);
             t.putFloat("Length" + i, antlerLength[i]);
             t.putInt("Tine" + i, tineBonus[i]);
+            t.putInt("Pot" + i, potential[i]);
             t.putFloat("Sym" + i, symmetry[i]);
             t.putFloat("Palm" + i, palmation[i]);
             t.putFloat("Drop" + i, dropTine[i]);
@@ -110,6 +156,8 @@ public class ElkGenes {
             g.antlerMass[i] = t.getFloat("Mass" + i);
             g.antlerLength[i] = t.getFloat("Length" + i);
             g.tineBonus[i] = t.getInt("Tine" + i);
+            // Elk saved before potential existed count as medium (6x6).
+            g.potential[i] = t.contains("Pot" + i) ? t.getInt("Pot" + i) : 1;
             g.symmetry[i] = t.getFloat("Sym" + i);
             g.palmation[i] = t.getFloat("Palm" + i);
             g.dropTine[i] = t.getFloat("Drop" + i);
