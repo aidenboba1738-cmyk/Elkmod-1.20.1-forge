@@ -290,12 +290,26 @@ public class ElkModel extends EntityModel<ElkEntity> {
         for (ModelPart p : beams) p.resetPose();
         for (ModelPart p : tines) p.resetPose();
 
-        // Shared by both antlers (the bull's overall style)
-        float spread = range(seed, 1, -0.20f, 0.25f);   // narrow <-> wide rack
-        float sweep  = range(seed, 2, -0.12f, 0.20f);   // upright <-> swept back
-        float curve  = range(seed, 3, -0.20f, 0.14f);   // tips curl inward <-> stay open
-        float thick  = range(seed, 4, 0.85f, 1.25f);    // spindly <-> heavy beams
-        float lift   = range(seed, 5, -0.20f, 0.22f);   // low forward-reaching tines <-> upswept tines
+        // Each bull gets a rack "style" for a distinct overall look; random values add variety on top.
+        int style = Math.min(5, (int) (rnd(seed, 50) * 6f));
+        float sSpread = 0f, sSweep = 0f, sCurve = 0f, sThick = 1f, sHeight = 1f, sCrown = 0f;
+        switch (style) {
+            case 1: sSpread = 0.30f; sSweep = 0.05f; break;                      // wide-spreading
+            case 2: sSpread = -0.28f; sSweep = -0.10f; sHeight = 1.18f; break;   // tall and upright
+            case 3: sSweep = 0.30f; sThick = 1.25f; break;                       // heavy, swept back
+            case 4: sCurve = -0.25f; sCrown = -0.25f; break;                     // hooked, tips curl inward
+            case 5: sSpread = 0.15f; sCrown = 0.35f; sHeight = 0.9f; break;      // open, splayed crown
+            default: break;                                                      // typical rack
+        }
+
+        // Shared by both antlers
+        float spread = sSpread + range(seed, 1, -0.15f, 0.18f);   // narrow <-> wide
+        float sweep  = sSweep  + range(seed, 2, -0.08f, 0.14f);   // upright <-> swept back
+        float curve  = sCurve  + range(seed, 3, -0.15f, 0.12f);   // tips curl inward <-> open
+        float thick  = sThick  * range(seed, 4, 0.82f, 1.25f);    // spindly <-> heavy
+        float lift   = range(seed, 5, -0.30f, 0.30f);             // forward-reaching tines <-> upswept
+        float height = sHeight * range(seed, 6, 0.88f, 1.15f);    // short <-> tall rack
+        float crown  = sCrown  + range(seed, 7, -0.15f, 0.15f);   // cupped <-> splayed crown points
 
         // Per-side differences
         float spreadJ = range(seed, sideSalt + 1, -0.07f, 0.07f);
@@ -303,21 +317,27 @@ public class ElkModel extends EntityModel<ElkEntity> {
         float curveJ  = range(seed, sideSalt + 3, -0.07f, 0.07f);
         float thickJ  = range(seed, sideSalt + 4, -0.06f, 0.06f);
         float kink    = range(seed, sideSalt + 5, -0.10f, 0.10f);
+        float kink2   = range(seed, sideSalt + 6, -0.10f, 0.10f);
+        float heightJ = range(seed, sideSalt + 7, -0.06f, 0.06f);
 
         beams[0].xRot -= sweep + sweepJ;
         beams[0].zRot += (spread + spreadJ) * side;
         beams[2].xRot -= kink;                                // slightly crooked beam
+        beams[3].xRot -= kink2;
         beams[3].zRot += (curve + curveJ) * 0.6f * side;
         beams[4].zRot += (curve + curveJ) * 0.8f * side;
         beams[0].xScale = beams[0].zScale = thick + thickJ;   // thickness of the whole rack on this side
+        beams[0].yScale = height + heightJ;                   // height of this antler
 
         for (int i = 0; i < tines.length; i++) {
             // Each tine gets its own length: some bulls have a long brow tine, some a stubby one, etc.
-            tines[i].yScale = range(seed, sideSalt + 10 + i, 0.70f, 1.30f);
+            tines[i].yScale = range(seed, sideSalt + 10 + i, 0.55f, 1.40f);
             if (i < 4) {
-                tines[i].xRot -= lift + range(seed, sideSalt + 20 + i, -0.10f, 0.10f);
-                tines[i].zRot += range(seed, sideSalt + 30 + i, -0.12f, 0.12f) * side;
+                tines[i].xRot -= lift + range(seed, sideSalt + 20 + i, -0.14f, 0.14f);
+                tines[i].zRot += range(seed, sideSalt + 30 + i, -0.18f, 0.18f) * side;
+                tines[i].y += range(seed, sideSalt + 40 + i, -0.8f, 0.8f);   // tine spacing along the beam
             }
+            if (i >= 5) tines[i].zRot += crown * side;
         }
     }
 
@@ -337,6 +357,7 @@ public class ElkModel extends EntityModel<ElkEntity> {
 
         if (look == null || look.points <= 0) return;
         long seed = seedOf(look);
+        float shade = range(seed, 8, 0.80f, 1.0f);   // some racks are darker/older looking
         vary(beamsL, tinesL, seed, 1f, 10);
         vary(beamsR, tinesR, seed, -1f, 20);
         for (int i = 0; i < 7; i++) {
@@ -358,8 +379,8 @@ public class ElkModel extends EntityModel<ElkEntity> {
         head.translateAndRotate(pose);
         antlerL.visible = true;
         antlerR.visible = true;
-        antlerL.render(pose, buf, light, overlay, r * look.tintR, g * look.tintG, b * look.tintB, a);
-        antlerR.render(pose, buf, light, overlay, r * look.tintR, g * look.tintG, b * look.tintB, a);
+        antlerL.render(pose, buf, light, overlay, r * look.tintR * shade, g * look.tintG * shade, b * look.tintB * shade, a);
+        antlerR.render(pose, buf, light, overlay, r * look.tintR * shade, g * look.tintG * shade, b * look.tintB * shade, a);
         pose.popPose();
     }
 }
