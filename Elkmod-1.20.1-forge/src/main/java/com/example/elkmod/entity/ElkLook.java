@@ -11,11 +11,6 @@ public class ElkLook {
     /** Palmation and drop tines only show on mature racks (4+ points per side). */
     private static final int MATURE_POINTS = 4;
 
-    /** Chance that a mature bull grows a palm. Fixed per elk (comes from its seed). */
-    public static final float PALMATION_CHANCE = 0.30f;
-    /** Chance that a mature bull grows drop tines. Fixed per elk (comes from its seed). */
-    public static final float DROP_TINE_CHANCE = 0.50f;
-
     public final boolean bull;
     public final int points, tinesLeft, tinesRight, coat;
     public final float antlerScale, bodyScale, tintR, tintG, tintB;
@@ -72,14 +67,18 @@ public class ElkLook {
         float lengthScale = antlerScale * ANTLER_LENGTH_MULTIPLIER;   // antlers sized down from the old 2.0x
 
         boolean mature = bull && pts >= MATURE_POINTS;
-        boolean hasPalm = mature && roll(seed, 101) < PALMATION_CHANCE;
-        boolean hasDrop = mature && roll(seed, 202) < DROP_TINE_CHANCE;
-        float palm = hasPalm ? g.palmationValue() : 0f;
-        float drop = hasDrop ? g.dropTineValue() : 0f;
+        // Palm and drop tines come straight from the genes (ElkGenes sets how common they are),
+        // so they are inherited when elk breed.
+        float palm = mature ? g.palmationValue() : 0f;
+        float drop = mature ? g.dropTineValue() : 0f;
+        boolean hasDrop = drop > 0f;
         // On a lopsided rack the drop tine is only on the fuller side.
         float dropL = drop, dropR = drop;
         if (diff > 0) {
             if (rightSmaller) dropR = 0f; else dropL = 0f;
+        } else if (hasDrop && roll(seed, 303) < 0.35f) {
+            // Symmetric racks sometimes still have a drop tine on one side only.
+            if (roll(seed, 404) < 0.5f) dropR = 0f; else dropL = 0f;
         }
 
         float c = g.color();
