@@ -21,6 +21,9 @@ public class ElkModel extends EntityModel<ElkEntity> {
             new ModelLayerLocation(new ResourceLocation(ElkMod.MOD_ID, "elk"), "main");
 
     private final ModelPart root, head, legFL, legFR, legBL, legBR, antlerL, antlerR;
+    private final ModelPart body, tail;
+    // Lower legs (knee joints): front left, front right, back left, back right.
+    private final ModelPart[] lowers = new ModelPart[4];
     // Tine slots 0-6: brow, bez, trez, royal, sword, then the short top points.
     private final ModelPart[] tinesL = new ModelPart[7];
     private final ModelPart[] tinesR = new ModelPart[7];
@@ -38,6 +41,12 @@ public class ElkModel extends EntityModel<ElkEntity> {
         this.legFR = root.getChild("leg_fr");
         this.legBL = root.getChild("leg_bl");
         this.legBR = root.getChild("leg_br");
+        this.body = root.getChild("body");
+        this.tail = root.getChild("tail");
+        this.lowers[0] = legFL.getChild("lower");
+        this.lowers[1] = legFR.getChild("lower");
+        this.lowers[2] = legBL.getChild("lower");
+        this.lowers[3] = legBR.getChild("lower");
         this.antlerL = head.getChild("antler_l");
         this.antlerR = head.getChild("antler_r");
         bind(antlerL, tinesL, beamsL);
@@ -171,20 +180,32 @@ public class ElkModel extends EntityModel<ElkEntity> {
                 chain(2, 6.0f, 1.20f, 0.60f, -0.18f), s);
     }
 
+    private static void addLeg(PartDefinition root, String name, float x, float y, float z) {
+        PartDefinition upper = root.addOrReplaceChild(name, CubeListBuilder.create()
+                .texOffs(0, 36).addBox(-2f, 0f, -2f, 4f, 7f, 4f), PartPose.offset(x, y, z));
+        upper.addOrReplaceChild("lower", CubeListBuilder.create()
+                .texOffs(0, 47).addBox(-1.5f, 0f, -1.5f, 3f, 6f, 3f)
+                .texOffs(0, 56).addBox(-2f, 6f, -2f, 4f, 1f, 4f), PartPose.offset(0f, 7f, 0f));
+    }
+
     public static LayerDefinition createBodyLayer() {
         MeshDefinition mesh = new MeshDefinition();
         PartDefinition root = mesh.getRoot();
 
-        // Deep front barrel, slightly slimmer rear.
+        // Deep chest and brisket, raised shoulder hump, tucked-up waist, rounded rump.
         root.addOrReplaceChild("body", CubeListBuilder.create()
-                        .texOffs(0, 0).addBox(-6f, -6f, -12f, 12f, 12f, 13f)
-                        .texOffs(50, 0).addBox(-5.5f, -5.5f, 1f, 11f, 11f, 9f),
+                        .texOffs(0, 0).addBox(-6f, -6f, -12f, 12f, 12f, 13f)      // front barrel
+                        .texOffs(0, 0).addBox(-4f, -8f, -11f, 8f, 2.5f, 7f)       // shoulder hump (withers)
+                        .texOffs(0, 0).addBox(-4.5f, 5.8f, -11f, 9f, 1.7f, 8f)    // deep brisket
+                        .texOffs(50, 0).addBox(-5f, -5.5f, 1f, 10f, 10f, 9f)      // tucked-up rear
+                        .texOffs(50, 0).addBox(-5.3f, -5.8f, 6f, 10.6f, 3f, 4f),  // hips / rump
                 PartPose.offset(0f, 4f, 1f));
 
         // Thick neck with a dark throat mane hanging off the front.
         root.addOrReplaceChild("neck", CubeListBuilder.create()
                         .texOffs(90, 0).addBox(-3.5f, -13f, -3.5f, 7f, 13f, 7f)
-                        .texOffs(50, 20).addBox(-3f, -12f, -6.5f, 6f, 10f, 3f),
+                        .texOffs(50, 20).addBox(-3f, -12f, -6.5f, 6f, 10f, 3f)
+                        .texOffs(50, 20).addBox(-2.5f, -3f, -7f, 5f, 7f, 2f),     // mane hanging onto the chest
                 PartPose.offsetAndRotation(0f, 0f, -10f, 0.5f, 0f, 0f));
 
         // Blocky head: cranium plus a deep muzzle.
@@ -200,15 +221,11 @@ public class ElkModel extends EntityModel<ElkEntity> {
         addAntler(head, "antler_l", 1f);
         addAntler(head, "antler_r", -1f);
 
-        // Legs: thick upper leg, slim lower leg, dark hoof (14 tall in total).
-        CubeListBuilder leg = CubeListBuilder.create()
-                .texOffs(0, 36).addBox(-2f, 0f, -2f, 4f, 7f, 4f)
-                .texOffs(0, 47).addBox(-1.5f, 7f, -1.5f, 3f, 6f, 3f)
-                .texOffs(0, 56).addBox(-2f, 13f, -2f, 4f, 1f, 4f);
-        root.addOrReplaceChild("leg_fl", leg, PartPose.offset(-3.5f, 10f, -9f));
-        root.addOrReplaceChild("leg_fr", leg, PartPose.offset(3.5f, 10f, -9f));
-        root.addOrReplaceChild("leg_bl", leg, PartPose.offset(-3.5f, 10f, 9f));
-        root.addOrReplaceChild("leg_br", leg, PartPose.offset(3.5f, 10f, 9f));
+        // Legs with knee joints: thick upper leg, slim lower leg with hoof.
+        addLeg(root, "leg_fl", -3.5f, 10f, -9f);
+        addLeg(root, "leg_fr", 3.5f, 10f, -9f);
+        addLeg(root, "leg_bl", -3.5f, 10f, 9f);
+        addLeg(root, "leg_br", 3.5f, 10f, 9f);
 
         root.addOrReplaceChild("tail", CubeListBuilder.create().texOffs(110, 20)
                 .addBox(-1.5f, 0f, 0f, 3f, 4f, 2f), PartPose.offsetAndRotation(0f, 0.5f, 11f, 0.4f, 0f, 0f));
@@ -227,10 +244,19 @@ public class ElkModel extends EntityModel<ElkEntity> {
         head.xRot = 0.45f + headPitch * Mth.DEG_TO_RAD;
         float s = Mth.cos(limbSwing * 0.6662f) * 1.2f * limbSwingAmount * (1f - lay);
         float fold = 1.45f * lay;
+        float hock = 0.30f * (1f - lay);          // hind legs stand with a bent hock
         legFL.xRot = s + fold;
         legFR.xRot = -s + fold;
-        legBR.xRot = s - fold;
-        legBL.xRot = -s - fold;
+        legBR.xRot = s - fold - hock;
+        legBL.xRot = -s - fold - hock;
+        // Knees: lower legs fold back while the leg swings forward, and tuck under when lying.
+        lowers[0].xRot = Math.max(0f, -s) * 0.9f + fold;
+        lowers[1].xRot = Math.max(0f, s) * 0.9f + fold;
+        lowers[2].xRot = 0.55f * (1f - lay) + Math.max(0f, s) * 0.8f - fold;
+        lowers[3].xRot = 0.55f * (1f - lay) + Math.max(0f, -s) * 0.8f - fold;
+        // Slow breathing and a swishing tail.
+        body.yScale = 1f + 0.015f * Mth.sin(ageInTicks * 0.1f);
+        tail.zRot = Mth.cos(limbSwing * 0.3331f) * 0.25f * limbSwingAmount + Mth.sin(ageInTicks * 0.08f) * 0.04f;
     }
 
     // ---- Per-bull variation -------------------------------------------------------------
