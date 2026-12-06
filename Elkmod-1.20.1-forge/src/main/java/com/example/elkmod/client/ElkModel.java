@@ -41,8 +41,8 @@ public class ElkModel extends EntityModel<ElkEntity> {
         bind(antlerR, tinesR);
         this.palmL = tinesL[3].getChild("palm");
         this.palmR = tinesR[3].getChild("palm");
-        this.dropL = antlerL.getChild("b").getChild("drop");
-        this.dropR = antlerR.getChild("b").getChild("drop");
+        this.dropL = antlerL.getChild("b").getChild("b_1").getChild("b_2").getChild("drop");
+        this.dropR = antlerR.getChild("b").getChild("b_1").getChild("b_2").getChild("drop");
     }
 
     // Finds each tine slot in the antler's part tree.
@@ -90,7 +90,7 @@ public class ElkModel extends EntityModel<ElkEntity> {
             float f = n > 1 ? (float) i / (n - 1) : 0f;
             out[i] = new float[]{
                     total / n,
-                    t0 + (t1 - t0) * f,
+                    (t0 + (t1 - t0) * f) * 1.2f,
                     i == 0 ? 0f : bx,
                     i == 0 ? 0f : by,
                     i == 0 ? 0f : bz
@@ -113,14 +113,14 @@ public class ElkModel extends EntityModel<ElkEntity> {
         //   bendX negative = sweep backward, bendZ positive = outward, negative = inward.
         float[][] beamSegs = new float[][]{
                 {4.5f, 2.4f,  0.00f, 0.00f,  0.00f}, // b   (heavy base)
-                {5.0f, 2.0f, -0.18f, 0.00f,  0.12f}, // b_1 flares out a little
-                {5.2f, 1.7f, -0.18f, 0.00f,  0.00f}, // b_2 straight back sweep
-                {5.0f, 1.4f, -0.14f, 0.00f, -0.20f}, // b_3 starts curving inward/up
-                {4.6f, 1.0f, -0.08f, 0.00f, -0.30f}  // b_4 crown tip points up
+                {5.0f, 2.0f, -0.20f, 0.00f,  0.12f}, // b_1 flares out a little
+                {5.2f, 1.7f, -0.20f, 0.00f,  0.00f}, // b_2 straight back sweep
+                {5.0f, 1.4f, -0.16f, 0.00f, -0.20f}, // b_3 starts curving inward/up
+                {4.6f, 1.0f, -0.10f, 0.00f, -0.30f}  // b_4 crown tip points up
         };
         // Base pose: -0.60 leans the beam back (head is pitched down 0.45, which this cancels),
-        // 0.45 is the outward spread. Raise 0.45 for a wider rack, lower it for a narrower one.
-        PartDefinition[] b = limb(a, "b", at(0f, 0f, 0f, -0.60f, 0f, 0.45f * s), beamSegs, s);
+        // 0.55 is the outward spread. Raise 0.55 for a wider rack, lower it for a narrower one.
+        PartDefinition[] b = limb(a, "b", at(0f, 0f, 0f, -0.65f, 0f, 0.55f * s), beamSegs, s);
 
         // Burr / coronet ring at the skull base (sits inside the head width now)
         b[0].addOrReplaceChild("burr", CubeListBuilder.create()
@@ -162,7 +162,8 @@ public class ElkModel extends EntityModel<ElkEntity> {
                 PartPose.offset(0f, -1.2f, 0f));
 
         // Drop tine
-        limb(b[0], "drop", at(0f, -2.4f, -0.3f, 2.60f, 0f, 0.18f * s),
+        // Hangs down from the middle of the beam, well clear of the face.
+        limb(b[2], "drop", at(0f, -2.0f, -0.4f, 3.00f, 0f, 0.15f * s),
                 chain(2, 6.0f, 1.20f, 0.60f, -0.18f), s);
     }
 
