@@ -48,11 +48,14 @@ public class ElkLook {
         return 0.55f + 0.45f * Math.min(age, ElkEntity.MAX_AGE) / ElkEntity.MAX_AGE;
     }
 
-    // Points per side: spike at 1 year, up to 7 (8 with great genes).
+    // Points per side. The final size comes from the bull's genetic potential (low 4, medium 6,
+    // high 7-9, ultra 10-11) and it grows toward that over the years, reaching it at full maturity (6+).
     public static int antlerPoints(ElkGenes g, int age, boolean bull) {
         if (!bull || age < 1) return 0;
-        int base = age == 1 ? 1 : age == 2 ? 3 : age == 3 ? 4 : age <= 5 ? 5 : age <= 8 ? 6 : 7;
-        return Mth.clamp(base + g.tines(), 1, 8);
+        int full = g.finalPoints();
+        if (age == 1) return 1;                       // spike
+        float frac = age == 2 ? 0.5f : age == 3 ? 0.7f : age == 4 ? 0.85f : age == 5 ? 0.95f : 1f;
+        return Mth.clamp(Math.round(full * frac), 1, full);
     }
 
     public static ElkLook of(ElkGenes g, int age, boolean bull, int seed) {
