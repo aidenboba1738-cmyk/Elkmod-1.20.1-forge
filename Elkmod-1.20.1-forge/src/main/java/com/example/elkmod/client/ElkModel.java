@@ -104,32 +104,37 @@ public class ElkModel extends EntityModel<ElkEntity> {
     }
 
     private static void addAntler(PartDefinition head, String name, float s) {
-        PartDefinition a = head.addOrReplaceChild(name, CubeListBuilder.create(), PartPose.offset(3.0f * s, -4.5f, -0.8f));
+        // Base sits ON the skull (head top is y=-3, back of skull is z=0), not floating above it.
+        PartDefinition a = head.addOrReplaceChild(name, CubeListBuilder.create(),
+                PartPose.offset(2.1f * s, -2.7f, -1.0f));
 
-        // Refined main beam segments: balanced curve that arches proudly forward and flares open.
+        // Main beam: rises, sweeps back, then the tips curve back UP and slightly inward (lyre shape).
+        // segs = {length, thickness, bendX, bendY, bendZ}
+        //   bendX negative = sweep backward, bendZ positive = outward, negative = inward.
         float[][] beamSegs = new float[][]{
-                {4.5f, 2.4f,  0.00f,  0.00f,  0.00f}, // b   (heavy base)
-                {5.0f, 2.0f, -0.20f, -0.05f,  0.16f}, // b_1 
-                {5.2f, 1.7f, -0.25f, -0.06f,  0.22f}, // b_2 
-                {5.0f, 1.4f, -0.22f, -0.04f,  0.18f}, // b_3 
-                {4.6f, 1.0f, -0.15f,  0.00f,  0.10f}  // b_4 (crown tip)
+                {4.5f, 2.4f,  0.00f, 0.00f,  0.00f}, // b   (heavy base)
+                {5.0f, 2.0f, -0.18f, 0.00f,  0.12f}, // b_1 flares out a little
+                {5.2f, 1.7f, -0.18f, 0.00f,  0.00f}, // b_2 straight back sweep
+                {5.0f, 1.4f, -0.14f, 0.00f, -0.20f}, // b_3 starts curving inward/up
+                {4.6f, 1.0f, -0.08f, 0.00f, -0.30f}  // b_4 crown tip points up
         };
-        // Tuned base rotation so antlers angle correctly over the skull
-        PartDefinition[] b = limb(a, "b", at(0f, 0f, 0f, -0.45f, -0.08f * s, 0.68f * s), beamSegs, s);
+        // Base pose: -0.60 leans the beam back (head is pitched down 0.45, which this cancels),
+        // 0.45 is the outward spread. Raise 0.45 for a wider rack, lower it for a narrower one.
+        PartDefinition[] b = limb(a, "b", at(0f, 0f, 0f, -0.60f, 0f, 0.45f * s), beamSegs, s);
 
-        // Prominent burr / coronet ring at the skull base
+        // Burr / coronet ring at the skull base (sits inside the head width now)
         b[0].addOrReplaceChild("burr", CubeListBuilder.create()
-                .texOffs(32, 36).addBox(-1.5f, -1.1f, -1.5f, 3.0f, 1.1f, 3.0f), PartPose.ZERO);
+                .texOffs(32, 36).addBox(-1.4f, -1.0f, -1.4f, 2.8f, 1.0f, 2.8f), PartPose.ZERO);
 
-        // 0: Brow tine — sweeps low and forward over the face
+        // 0: Brow tine — low, forward over the face, curving up
         limb(b[0], "tine_0", at(0f, -1.2f, -0.7f, 1.60f, -0.22f * s, 0.18f * s),
                 chain(3, 10.5f, 1.35f, 0.70f, -0.40f, 0.05f, -0.06f), s);
 
-        // 1: Bez tine — runs parallel above the brow tine
+        // 1: Bez tine — parallel above the brow
         limb(b[1], "tine_1", at(0f, -0.6f, -0.5f, 1.45f, -0.16f * s, 0.30f * s),
                 chain(3, 9.8f, 1.30f, 0.70f, -0.36f, 0.04f, -0.08f), s);
 
-        // 2: Trez tine — juts forward and up from the middle beam
+        // 2: Trez tine — forward and up from the middle beam
         limb(b[2], "tine_2", at(0f, -0.5f, -0.4f, 1.20f, -0.10f * s, 0.42f * s),
                 chain(3, 8.8f, 1.20f, 0.65f, -0.34f, 0.00f, -0.12f), s);
 
@@ -147,7 +152,7 @@ public class ElkModel extends EntityModel<ElkEntity> {
         limb(b[4], "tine_6", at(0f, -3.0f, 0f, 0.42f, -0.10f * s, -0.26f * s),
                 chain(2, 4.5f, 0.90f, 0.50f, -0.20f), s);
 
-        // Sculpted Palm on the royal tine
+        // Palm on the royal tine
         t3.addOrReplaceChild("palm", CubeListBuilder.create()
                         .texOffs(32, 36).addBox(-1.8f, -3.8f, -0.6f, 3.6f, 3.8f, 1.2f)
                         .texOffs(32, 36).addBox(-2.5f, -6.0f, -0.5f, 5.0f, 2.4f, 1.0f)
