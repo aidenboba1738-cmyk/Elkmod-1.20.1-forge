@@ -20,16 +20,19 @@ public class ElkLook {
     public final float palmation;
     /** 0 = no drop tine on that side, otherwise how long it is. */
     public final float dropTineLeft, dropTineRight;
+    /** Fixed per-elk seed that drives the rack's shape (width, sweep, curl, thickness, tine lengths). */
+    public final int variation;
 
     private ElkLook(boolean bull, int points, int tl, int tr, int coat,
                     float antlerScale, float lengthScale, float palmation,
                     float dropTineLeft, float dropTineRight,
-                    float bodyScale, float r, float g, float b) {
+                    float bodyScale, float r, float g, float b, int variation) {
         this.bull = bull; this.points = points; this.tinesLeft = tl; this.tinesRight = tr;
         this.coat = coat; this.antlerScale = antlerScale; this.lengthScale = lengthScale;
         this.palmation = palmation; this.dropTineLeft = dropTineLeft; this.dropTineRight = dropTineRight;
         this.bodyScale = bodyScale;
         this.tintR = r; this.tintG = g; this.tintB = b;
+        this.variation = variation;
     }
 
     public static float ageScale(int age) {
@@ -67,6 +70,7 @@ public class ElkLook {
         return new ElkLook(bull, pts, left, right, g.visibleCoat(), antlerScale, lengthScale, palm,
                 dropL, dropR,
                 ageScale(age) * g.size() * (bull ? 1.12f : 1f),
-                1f - 0.45f * c, 1f - 0.55f * c, 1f - 0.65f * c);
+                1f - 0.45f * c, 1f - 0.55f * c, 1f - 0.65f * c,
+                seed);
     }
 }
