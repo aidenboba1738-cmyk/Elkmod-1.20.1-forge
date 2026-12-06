@@ -106,7 +106,7 @@ public class ElkModel extends EntityModel<ElkEntity> {
             float f = n > 1 ? (float) i / (n - 1) : 0f;
             out[i] = new float[]{
                     total / n,
-                    (t0 + (t1 - t0) * f) * 1.2f * (1f - 0.25f * f),   // tines taper to a sharp tip
+                    (t0 + (t1 - t0) * f) * 0.95f * (1f - 0.25f * f),   // tines taper to a sharp tip
                     
                     i == 0 ? 0f : bx,
                     i == 0 ? 0f : by,
@@ -130,14 +130,14 @@ public class ElkModel extends EntityModel<ElkEntity> {
         //   bendX negative = sweep backward, bendZ positive = outward, negative = inward.
         float[][] beamSegs = new float[][]{
                 {4.5f, 2.4f,  0.00f, 0.00f,  0.00f}, // b   (heavy base)
-                {5.0f, 2.0f, -0.20f, 0.00f,  0.12f}, // b_1 flares out a little
+                {5.0f, 2.0f, -0.22f, 0.00f,  0.12f}, // b_1 flares out a little
                 {5.2f, 1.7f, -0.20f, 0.00f,  0.00f}, // b_2 straight back sweep
-                {5.0f, 1.4f, -0.16f, 0.00f, -0.28f}, // b_3 starts curving inward/up
-                {4.6f, 0.8f, -0.10f, 0.00f, -0.36f}  // b_4 crown tip points up
+                {5.0f, 1.4f, -0.05f, 0.00f, -0.28f}, // b_3 starts curving inward/up
+                {4.6f, 0.8f,  0.15f, 0.00f, -0.36f}  // b_4 crown tip points up
         };
         // Base pose: -0.60 leans the beam back (head is pitched down 0.45, which this cancels),
         // 0.55 is the outward spread. Raise 0.55 for a wider rack, lower it for a narrower one.
-        PartDefinition[] b = limb(a, "b", at(0f, 0f, 0f, -0.65f, 0f, 0.55f * s), beamSegs, s);
+        PartDefinition[] b = limb(a, "b", at(0f, 0f, 0f, -0.75f, 0f, 0.55f * s), beamSegs, s);
 
         // Burr / coronet ring at the skull base (sits inside the head width now)
         b[0].addOrReplaceChild("burr", CubeListBuilder.create()
@@ -145,29 +145,29 @@ public class ElkModel extends EntityModel<ElkEntity> {
                 .texOffs(32, 36).addBox(-1.8f, -0.5f, -1.8f, 3.6f, 0.5f, 3.6f), PartPose.ZERO);   // burr + wider coronet ring
 
         // 0: Brow tine — low, forward over the face, curving up
-        limb(b[0], "tine_0", at(0f, -1.2f, -0.7f, 1.60f, -0.05f * s, 0.00f * s),
+        limb(b[0], "tine_0", at(0f, -1.2f, -0.7f, 1.30f, -0.05f * s, 0.00f * s),
                 chain(3, 8.0f, 1.35f, 0.70f, -0.40f, 0.05f, -0.06f), s);
 
         // 1: Bez tine — parallel above the brow
-        limb(b[1], "tine_1", at(0f, -0.6f, -0.5f, 1.45f, -0.05f * s, 0.10f * s),
-                chain(3, 8.5f, 1.30f, 0.70f, -0.36f, 0.04f, -0.08f), s);
+        limb(b[1], "tine_1", at(0f, -0.6f, -0.5f, 1.12f, -0.05f * s, 0.10f * s),
+                chain(3, 9.0f, 1.30f, 0.70f, -0.30f, 0.04f, -0.08f), s);
 
         // 2: Trez tine — forward and up from the middle beam
-        limb(b[2], "tine_2", at(0f, -0.5f, -0.4f, 1.20f, -0.05f * s, 0.20f * s),
-                chain(3, 8.0f, 1.20f, 0.65f, -0.34f, 0.00f, -0.12f), s);
+        limb(b[2], "tine_2", at(0f, -0.5f, -0.4f, 1.07f, -0.05f * s, 0.20f * s),
+                chain(3, 9.0f, 1.20f, 0.65f, -0.22f, 0.00f, -0.12f), s);
 
         // 3: Royal (4th) tine
-        PartDefinition t3 = limb(b[3], "tine_3", at(0f, -0.4f, -0.2f, 0.92f, 0.05f * s, 0.35f * s),
+        PartDefinition t3 = limb(b[3], "tine_3", at(0f, -0.4f, -0.2f, 0.87f, 0.05f * s, 0.35f * s),
                 chain(3, 11.0f, 1.35f, 0.70f, -0.26f, 0.00f, -0.10f), s)[0];
 
         // 4: Sword (5th) tine
-        limb(b[4], "tine_4", at(0f, -0.3f, 0f, 0.76f, 0.08f * s, 0.30f * s),
-                chain(2, 7.2f, 1.10f, 0.60f, -0.28f), s);
+        limb(b[4], "tine_4", at(0f, -0.3f, 0f, 0.57f, 0.08f * s, 0.30f * s),
+                chain(2, 9.0f, 1.10f, 0.60f, -0.18f), s);
 
         // 5 & 6: Crown points
-        limb(b[4], "tine_5", at(0f, -1.5f, 0f, 0.64f, 0.12f * s, 0.26f * s),
+        limb(b[4], "tine_5", at(0f, -1.5f, 0f, 0.42f, 0.12f * s, 0.26f * s),
                 chain(2, 5.2f, 1.00f, 0.55f, -0.24f), s);
-        limb(b[4], "tine_6", at(0f, -3.0f, 0f, 0.42f, -0.10f * s, -0.26f * s),
+        limb(b[4], "tine_6", at(0f, -3.0f, 0f, 0.27f, -0.10f * s, -0.26f * s),
                 chain(2, 4.5f, 0.90f, 0.50f, -0.20f), s);
 
         // 7-9: extra crown points that only grow on the biggest racks (9x9 and up)
@@ -309,7 +309,7 @@ public class ElkModel extends EntityModel<ElkEntity> {
         switch (style) {
             case 1: sSpread = 0.30f; sSweep = 0.05f; break;                      // wide-spreading
             case 2: sSpread = -0.28f; sSweep = -0.10f; sHeight = 1.18f; break;   // tall and upright
-            case 3: sSweep = 0.30f; sThick = 1.25f; break;                       // heavy, swept back
+            case 3: sSweep = 0.30f; sThick = 1.12f; break;                       // heavy, swept back
             case 4: sCurve = -0.25f; sCrown = -0.25f; break;                     // hooked, tips curl inward
             case 5: sSpread = 0.15f; sCrown = 0.35f; sHeight = 0.9f; break;      // open, splayed crown
             default: break;                                                      // typical rack
@@ -319,7 +319,7 @@ public class ElkModel extends EntityModel<ElkEntity> {
         float spread = sSpread + range(seed, 1, -0.15f, 0.18f);   // narrow <-> wide
         float sweep  = sSweep  + range(seed, 2, -0.08f, 0.14f);   // upright <-> swept back
         float curve  = sCurve  + range(seed, 3, -0.15f, 0.12f);   // tips curl inward <-> open
-        float thick  = sThick  * range(seed, 4, 0.82f, 1.25f);    // spindly <-> heavy
+        float thick  = sThick  * range(seed, 4, 0.72f, 1.05f);    // spindly <-> heavy
         float lift   = range(seed, 5, -0.30f, 0.30f);             // forward-reaching tines <-> upswept
         float height = sHeight * range(seed, 6, 0.88f, 1.15f);    // short <-> tall rack
         float crown  = sCrown  + range(seed, 7, -0.15f, 0.15f);   // cupped <-> splayed crown points
@@ -393,8 +393,10 @@ public class ElkModel extends EntityModel<ElkEntity> {
         dropL.yScale = 0.6f + 0.8f * look.dropTineLeft;               // longer drop tine for higher value
         dropR.yScale = 0.6f + 0.8f * look.dropTineRight;
         // Grow or shrink each antler around its own base.
-        antlerL.xScale = antlerL.yScale = antlerL.zScale = look.lengthScale;
-        antlerR.xScale = antlerR.yScale = antlerR.zScale = look.lengthScale;
+        // Bigger racks get longer, but only a bit thicker (otherwise big bulls get chunky planks).
+        float girth = 1f + (look.lengthScale - 1f) * 0.4f;
+        antlerL.yScale = antlerR.yScale = look.lengthScale;
+        antlerL.xScale = antlerL.zScale = antlerR.xScale = antlerR.zScale = girth;
         pose.pushPose();
         head.translateAndRotate(pose);
         antlerL.visible = true;
