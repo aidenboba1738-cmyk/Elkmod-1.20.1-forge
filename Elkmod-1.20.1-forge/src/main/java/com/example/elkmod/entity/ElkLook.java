@@ -11,6 +11,11 @@ public class ElkLook {
     /** Palmation and drop tines only show on mature racks (4+ points per side). */
     private static final int MATURE_POINTS = 4;
 
+    /** Chance that a mature bull grows a palm. Fixed per elk (comes from its seed). */
+    public static final float PALMATION_CHANCE = 0.30f;
+    /** Chance that a mature bull grows drop tines. Fixed per elk (comes from its seed). */
+    public static final float DROP_TINE_CHANCE = 0.50f;
+
     public final boolean bull;
     public final int points, tinesLeft, tinesRight, coat;
     public final float antlerScale, bodyScale, tintR, tintG, tintB;
@@ -33,6 +38,15 @@ public class ElkLook {
         this.bodyScale = bodyScale;
         this.tintR = r; this.tintG = g; this.tintB = b;
         this.variation = variation;
+    }
+
+    // Deterministic 0..1 roll for (seed, salt), so each elk always gets the same result.
+    private static float roll(int seed, int salt) {
+        long x = (seed & 0xffffffffL) ^ (salt * 0x9E3779B97F4A7C15L);
+        x ^= x >>> 33; x *= 0xff51afd7ed558ccdL;
+        x ^= x >>> 33; x *= 0xc4ceb9fe1a85ec53L;
+        x ^= x >>> 33;
+        return (float) ((x >>> 11) / (double) (1L << 53));
     }
 
     public static float ageScale(int age) {
@@ -58,8 +72,10 @@ public class ElkLook {
         float lengthScale = antlerScale * ANTLER_LENGTH_MULTIPLIER;   // antlers sized down from the old 2.0x
 
         boolean mature = bull && pts >= MATURE_POINTS;
-        float palm = mature ? g.palmationValue() : 0f;
-        float drop = mature ? g.dropTineValue() : 0f;
+        boolean hasPalm = mature && roll(seed, 101) < PALMATION_CHANCE;
+        boolean hasDrop = mature && roll(seed, 202) < DROP_TINE_CHANCE;
+        float palm = hasPalm ? g.palmationValue() : 0f;
+        float drop = hasDrop ? g.dropTineValue() : 0f;
         // On a lopsided rack the drop tine is only on the fuller side.
         float dropL = drop, dropR = drop;
         if (diff > 0) {
