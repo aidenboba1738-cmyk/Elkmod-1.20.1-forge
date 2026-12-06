@@ -24,6 +24,9 @@ public class ElkModel extends EntityModel<ElkEntity> {
     // Tine slots 0-6: brow, bez, trez, royal, sword, then the short top points.
     private final ModelPart[] tinesL = new ModelPart[7];
     private final ModelPart[] tinesR = new ModelPart[7];
+    // Main beam segments b..b_4 per side, so each bull's rack shape can be varied at render time.
+    private final ModelPart[] beamsL = new ModelPart[5];
+    private final ModelPart[] beamsR = new ModelPart[5];
     // Gene extras: the palm sits on the rear beam (tine slot 3), the drop tine hangs off the main beam.
     private final ModelPart palmL, palmR, dropL, dropR;
     private ElkLook look;
@@ -37,8 +40,8 @@ public class ElkModel extends EntityModel<ElkEntity> {
         this.legBR = root.getChild("leg_br");
         this.antlerL = head.getChild("antler_l");
         this.antlerR = head.getChild("antler_r");
-        bind(antlerL, tinesL);
-        bind(antlerR, tinesR);
+        bind(antlerL, tinesL, beamsL);
+        bind(antlerR, tinesR, beamsR);
         this.palmL = tinesL[3].getChild("palm");
         this.palmR = tinesR[3].getChild("palm");
         this.dropL = antlerL.getChild("b").getChild("b_1").getChild("b_2").getChild("drop");
@@ -46,12 +49,13 @@ public class ElkModel extends EntityModel<ElkEntity> {
     }
 
     // Finds each tine slot in the antler's part tree.
-    private static void bind(ModelPart antler, ModelPart[] tines) {
+    private static void bind(ModelPart antler, ModelPart[] tines, ModelPart[] beams) {
         ModelPart b0 = antler.getChild("b");
         ModelPart b1 = b0.getChild("b_1");
         ModelPart b2 = b1.getChild("b_2");
         ModelPart b3 = b2.getChild("b_3");
         ModelPart b4 = b3.getChild("b_4");
+        beams[0] = b0; beams[1] = b1; beams[2] = b2; beams[3] = b3; beams[4] = b4;
         tines[0] = b0.getChild("tine_0");
         tines[1] = b1.getChild("tine_1");
         tines[2] = b2.getChild("tine_2");
@@ -115,8 +119,8 @@ public class ElkModel extends EntityModel<ElkEntity> {
                 {4.5f, 2.4f,  0.00f, 0.00f,  0.00f}, // b   (heavy base)
                 {5.0f, 2.0f, -0.20f, 0.00f,  0.12f}, // b_1 flares out a little
                 {5.2f, 1.7f, -0.20f, 0.00f,  0.00f}, // b_2 straight back sweep
-                {5.0f, 1.4f, -0.16f, 0.00f, -0.20f}, // b_3 starts curving inward/up
-                {4.6f, 1.0f, -0.10f, 0.00f, -0.30f}  // b_4 crown tip points up
+                {5.0f, 1.4f, -0.16f, 0.00f, -0.28f}, // b_3 starts curving inward/up
+                {4.6f, 1.0f, -0.10f, 0.00f, -0.36f}  // b_4 crown tip points up
         };
         // Base pose: -0.60 leans the beam back (head is pitched down 0.45, which this cancels),
         // 0.55 is the outward spread. Raise 0.55 for a wider rack, lower it for a narrower one.
@@ -127,16 +131,16 @@ public class ElkModel extends EntityModel<ElkEntity> {
                 .texOffs(32, 36).addBox(-1.4f, -1.0f, -1.4f, 2.8f, 1.0f, 2.8f), PartPose.ZERO);
 
         // 0: Brow tine — low, forward over the face, curving up
-        limb(b[0], "tine_0", at(0f, -1.2f, -0.7f, 1.60f, -0.22f * s, 0.18f * s),
-                chain(3, 10.5f, 1.35f, 0.70f, -0.40f, 0.05f, -0.06f), s);
+        limb(b[0], "tine_0", at(0f, -1.2f, -0.7f, 1.60f, -0.05f * s, 0.00f * s),
+                chain(3, 8.0f, 1.35f, 0.70f, -0.40f, 0.05f, -0.06f), s);
 
         // 1: Bez tine — parallel above the brow
-        limb(b[1], "tine_1", at(0f, -0.6f, -0.5f, 1.45f, -0.16f * s, 0.30f * s),
-                chain(3, 9.8f, 1.30f, 0.70f, -0.36f, 0.04f, -0.08f), s);
+        limb(b[1], "tine_1", at(0f, -0.6f, -0.5f, 1.45f, -0.05f * s, 0.10f * s),
+                chain(3, 8.5f, 1.30f, 0.70f, -0.36f, 0.04f, -0.08f), s);
 
         // 2: Trez tine — forward and up from the middle beam
-        limb(b[2], "tine_2", at(0f, -0.5f, -0.4f, 1.20f, -0.10f * s, 0.42f * s),
-                chain(3, 8.8f, 1.20f, 0.65f, -0.34f, 0.00f, -0.12f), s);
+        limb(b[2], "tine_2", at(0f, -0.5f, -0.4f, 1.20f, -0.05f * s, 0.20f * s),
+                chain(3, 8.0f, 1.20f, 0.65f, -0.34f, 0.00f, -0.12f), s);
 
         // 3: Royal (4th) tine
         PartDefinition t3 = limb(b[3], "tine_3", at(0f, -0.4f, -0.2f, 0.92f, 0.05f * s, 0.35f * s),
@@ -229,6 +233,68 @@ public class ElkModel extends EntityModel<ElkEntity> {
         legBL.xRot = -s - fold;
     }
 
+    // ---- Per-bull variation -------------------------------------------------------------
+    // Every bull gets its own rack shape, driven by ElkLook.variation (a fixed per-elk seed).
+    // Left and right antlers share the overall shape but each side has its own small differences.
+
+    private static long seedOf(ElkLook l) {
+        // Stable per elk (does not change as it ages), and the same for its trophy mount.
+        return mix(1125899906842597L, l.variation);
+    }
+
+    private static long mix(long h, double v) {
+        return h * 31L + Double.doubleToLongBits(v);
+    }
+
+    // Deterministic 0..1 value for (seed, salt).
+    private static float rnd(long seed, int salt) {
+        long x = seed ^ (salt * 0x9E3779B97F4A7C15L);
+        x ^= x >>> 33; x *= 0xff51afd7ed558ccdL;
+        x ^= x >>> 33; x *= 0xc4ceb9fe1a85ec53L;
+        x ^= x >>> 33;
+        return (float) ((x >>> 11) / (double) (1L << 53));
+    }
+
+    private static float range(long seed, int salt, float min, float max) {
+        return min + (max - min) * rnd(seed, salt);
+    }
+
+    // side: +1 left, -1 right. sideSalt: 10 for left, 20 for right.
+    private static void vary(ModelPart[] beams, ModelPart[] tines, long seed, float side, int sideSalt) {
+        for (ModelPart p : beams) p.resetPose();
+        for (ModelPart p : tines) p.resetPose();
+
+        // Shared by both antlers (the bull's overall style)
+        float spread = range(seed, 1, -0.20f, 0.25f);   // narrow <-> wide rack
+        float sweep  = range(seed, 2, -0.12f, 0.20f);   // upright <-> swept back
+        float curve  = range(seed, 3, -0.20f, 0.14f);   // tips curl inward <-> stay open
+        float thick  = range(seed, 4, 0.85f, 1.25f);    // spindly <-> heavy beams
+        float lift   = range(seed, 5, -0.20f, 0.22f);   // low forward-reaching tines <-> upswept tines
+
+        // Per-side differences
+        float spreadJ = range(seed, sideSalt + 1, -0.07f, 0.07f);
+        float sweepJ  = range(seed, sideSalt + 2, -0.07f, 0.07f);
+        float curveJ  = range(seed, sideSalt + 3, -0.07f, 0.07f);
+        float thickJ  = range(seed, sideSalt + 4, -0.06f, 0.06f);
+        float kink    = range(seed, sideSalt + 5, -0.10f, 0.10f);
+
+        beams[0].xRot -= sweep + sweepJ;
+        beams[0].zRot += (spread + spreadJ) * side;
+        beams[2].xRot -= kink;                                // slightly crooked beam
+        beams[3].zRot += (curve + curveJ) * 0.6f * side;
+        beams[4].zRot += (curve + curveJ) * 0.8f * side;
+        beams[0].xScale = beams[0].zScale = thick + thickJ;   // thickness of the whole rack on this side
+
+        for (int i = 0; i < tines.length; i++) {
+            // Each tine gets its own length: some bulls have a long brow tine, some a stubby one, etc.
+            tines[i].yScale = range(seed, sideSalt + 10 + i, 0.70f, 1.30f);
+            if (i < 4) {
+                tines[i].xRot -= lift + range(seed, sideSalt + 20 + i, -0.10f, 0.10f);
+                tines[i].zRot += range(seed, sideSalt + 30 + i, -0.12f, 0.12f) * side;
+            }
+        }
+    }
+
     @Override
     public void renderToBuffer(PoseStack pose, VertexConsumer buf, int light, int overlay,
                                float r, float g, float b, float a) {
@@ -244,6 +310,9 @@ public class ElkModel extends EntityModel<ElkEntity> {
         else root.render(pose, buf, light, overlay, r, g, b, a);
 
         if (look == null || look.points <= 0) return;
+        long seed = seedOf(look);
+        vary(beamsL, tinesL, seed, 1f, 10);
+        vary(beamsR, tinesR, seed, -1f, 20);
         for (int i = 0; i < 7; i++) {
             tinesL[i].visible = i < look.tinesLeft;
             tinesR[i].visible = i < look.tinesRight;
