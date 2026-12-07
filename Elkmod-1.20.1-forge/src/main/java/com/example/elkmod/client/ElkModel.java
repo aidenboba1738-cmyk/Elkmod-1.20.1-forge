@@ -221,14 +221,16 @@ public class ElkModel extends EntityModel<ElkEntity> {
         limb(b[4], "tine_9", at(0f, -4.0f, 0f, 0.68f, -0.10f * s, 0f),
                 chain(2, 3.8f, 0.85f, 0.45f, -0.30f), s);
 
-        // Palm on the royal tine
-        t3.addOrReplaceChild("palm", CubeListBuilder.create()
-                        .texOffs(32, 36).addBox(-1.8f, -3.8f, -0.6f, 3.6f, 3.8f, 1.2f)
-                        .texOffs(32, 36).addBox(-2.5f, -6.0f, -0.5f, 5.0f, 2.4f, 1.0f)
-                        .texOffs(32, 36).addBox(-2.2f, -7.4f, -0.4f, 1.1f, 1.5f, 0.8f)
-                        .texOffs(32, 36).addBox(-0.5f, -7.8f, -0.4f, 1.0f, 2.0f, 0.8f)
-                        .texOffs(32, 36).addBox(1.2f, -7.2f, -0.4f, 1.1f, 1.4f, 0.8f),
-                PartPose.offset(0f, -1.2f, 0f));
+        // Palm: a thin web of antler filling the gap between the royal tine and the sword tine
+        // (only shown on 6+ point racks). Built from small tiles so every tile stays inside the
+        // antler's texture patch. In the tine's own frame the sword tine sits ~4.9 px along +z.
+        CubeListBuilder web = CubeListBuilder.create();
+        for (int row = 0; row < 3; row++) {
+            for (int col = 0; col < 2; col++) {
+                web.texOffs(32, 36).addBox(-0.5f, -2.4f * (row + 1), 2.45f * col, 1.0f, 2.45f, 2.5f);
+            }
+        }
+        t3.addOrReplaceChild("palm", web, PartPose.ZERO);
 
         // Drop tine
         // Hangs down from the middle of the beam, well clear of the face.
@@ -251,18 +253,17 @@ public class ElkModel extends EntityModel<ElkEntity> {
         // Deep chest and brisket, raised shoulder hump, tucked-up waist, rounded rump.
         root.addOrReplaceChild("body", CubeListBuilder.create()
                         .texOffs(0, 0).addBox(-6f, -6f, -12f, 12f, 12f, 13f)      // front barrel
-                        .texOffs(0, 0).addBox(-4f, -8f, -11f, 8f, 2.5f, 7f)       // shoulder hump (withers)
-                        .texOffs(0, 0).addBox(-4.5f, 5.8f, -11f, 9f, 1.7f, 8f)    // deep brisket
-                        .texOffs(50, 0).addBox(-5f, -5.5f, 1f, 10f, 10f, 7f)      // tucked-up, compact rear
-                        .texOffs(50, 0).addBox(-5.3f, -5.8f, 4f, 10.6f, 3f, 4f),  // hips / rump
+                        .texOffs(10, 6).addBox(-4f, -8f, -11f, 8f, 2.5f, 7f)      // shoulder hump (withers)
+                        .texOffs(8, 5).addBox(-4.5f, 5.8f, -11f, 9f, 1.7f, 8f)     // deep brisket
+                        .texOffs(53, 2).addBox(-5f, -5.5f, 1f, 10f, 10f, 7f)      // tucked-up, compact rear
+                        .texOffs(55, 5).addBox(-5.3f, -5.8f, 4f, 10.6f, 3f, 4f),   // hips / rump
                 PartPose.offset(0f, 2f, 1f));
 
         // Thick neck with a dark throat mane hanging off the front.
         root.addOrReplaceChild("neck", CubeListBuilder.create()
                         .texOffs(90, 0).addBox(-3.5f, -13f, -3.5f, 7f, 13f, 7f)
-                        .texOffs(90, 0).addBox(-4f, -6f, -4f, 8f, 6f, 8f)         // thick base of the neck
                         .texOffs(50, 20).addBox(-3f, -12f, -6.5f, 6f, 10f, 3f)
-                        .texOffs(50, 20).addBox(-2.5f, -3f, -7f, 5f, 7f, 2f),     // mane hanging onto the chest
+                        .texOffs(52, 21).addBox(-2.5f, -3f, -7f, 5f, 7f, 2f),     // mane hanging onto the chest
                 PartPose.offsetAndRotation(0f, -2f, -10f, 0.5f, 0f, 0f));
 
         // Blocky head: cranium plus a deep muzzle.
@@ -342,6 +343,46 @@ public class ElkModel extends EntityModel<ElkEntity> {
         return min + (max - min) * rnd(seed, salt);
     }
 
+    // ---- Drop tine aiming ----------------------------------------------------------------------
+    // Works out the exact rotation that makes the drop tine point at a chosen direction in the world,
+    // by multiplying the rotations of every beam piece it hangs from (same order as ModelPart: Z*Y*X).
+
+    private static float[] rotZYX(float rx, float ry, float rz) {
+        float cx = Mth.cos(rx), sx = Mth.sin(rx), cy = Mth.cos(ry), sy = Mth.sin(ry), cz = Mth.cos(rz), sz = Mth.sin(rz);
+        return new float[]{
+                cz * cy, cz * sy * sx - sz * cx, cz * sy * cx + sz * sx,
+                sz * cy, sz * sy * sx + cz * cx, sz * sy * cx - cz * sx,
+                -sy,     cy * sx,                cy * cx};
+    }
+
+    private static float[] mul3(float[] a, float[] b) {
+        float[] o = new float[9];
+        for (int r = 0; r < 3; r++)
+            for (int c = 0; c < 3; c++)
+                o[r * 3 + c] = a[r * 3] * b[c] + a[r * 3 + 1] * b[3 + c] + a[r * 3 + 2] * b[6 + c];
+        return o;
+    }
+
+    private static void aimDrop(ModelPart drop, ModelPart[] parents, float side) {
+        float[] r = {1, 0, 0, 0, 1, 0, 0, 0, 1};
+        for (ModelPart p : parents) r = mul3(r, rotZYX(p.xRot, p.yRot, p.zRot));
+        // Wanted direction in the body frame: down, a little forward (-z) and outward (+x is the left side).
+        float dx = 0.35f * side, dy = 0.90f, dz = -0.25f;
+        float inv = 1f / Mth.sqrt(dx * dx + dy * dy + dz * dz);
+        dx *= inv; dy *= inv; dz *= inv;
+        // Body frame -> head frame (the head is pitched down 0.45).
+        float c = Mth.cos(0.45f), sn = Mth.sin(0.45f);
+        float hx = dx, hy = dy * c + dz * sn, hz = -dy * sn + dz * c;
+        // Head frame -> the beam piece's own frame (multiply by the transpose).
+        float vx = r[0] * hx + r[3] * hy + r[6] * hz;
+        float vy = r[1] * hx + r[4] * hy + r[7] * hz;
+        float vz = r[2] * hx + r[5] * hy + r[8] * hz;
+        // A tine points along its local -y axis, so solve for the rotation that sends -y to (vx, vy, vz).
+        drop.xRot = (float) Math.asin(Mth.clamp(-vz, -1f, 1f));
+        drop.yRot = 0f;
+        drop.zRot = (float) Math.atan2(vx, -vy);
+    }
+
     // side: +1 left, -1 right. sideSalt: 100 for left, 200 for right.
     private static void vary(ModelPart[] beams, ModelPart[] halves, ModelPart[] tines, ModelPart drop, long seed, float side, int sideSalt) {
         for (ModelPart p : beams) p.resetPose();
@@ -390,12 +431,9 @@ public class ElkModel extends EntityModel<ElkEntity> {
         beams[0].xScale = beams[0].zScale = thick + thickJ;   // thickness of the whole rack on this side
         beams[0].yScale = height + heightJ;                   // height of this antler
 
-        // Drop tine: always hangs down and FORWARD/outward, never back toward the neck. Its angle is
-        // corrected for how far this beam leans back (plus the 0.45 head pitch), so it stays put.
+        // Drop tine: always hangs DOWN (a little forward and outward), whatever shape this beam has.
         drop.resetPose();
-        float lean = beams[0].xRot + halves[0].xRot + beams[1].xRot + halves[1].xRot + beams[2].xRot + 0.45f;
-        drop.xRot = 2.25f - lean;
-        drop.zRot = -0.30f * side;
+        aimDrop(drop, new ModelPart[]{beams[0], halves[0], beams[1], halves[1], beams[2]}, side);
 
         for (int i = 0; i < tines.length; i++) {
             // Each tine gets its own length: some bulls have a long brow tine, some a stubby one, etc.
@@ -432,10 +470,11 @@ public class ElkModel extends EntityModel<ElkEntity> {
             tinesL[i].visible = i < look.tinesLeft;
             tinesR[i].visible = i < look.tinesRight;
         }
-        // The palm rides on the rear beam, so it only shows when that tine does.
-        palmL.visible = look.palmation > 0f;
-        palmR.visible = look.palmation > 0f;
-        palmL.xScale = palmR.xScale = 0.55f + 0.55f * look.palmation;   // wider palm for higher palmation
+        // The palm webs the royal tine to the sword tine, so it needs both (6+ points on that side).
+        palmL.visible = look.palmation > 0f && look.tinesLeft >= 5;
+        palmR.visible = look.palmation > 0f && look.tinesRight >= 5;
+        palmL.zScale = palmR.zScale = 0.75f + 0.25f * look.palmation;   // wider web for higher palmation
+        palmL.yScale = palmR.yScale = 0.70f + 0.40f * look.palmation;   // and a taller one
         dropL.visible = look.dropTineLeft > 0f;
         dropR.visible = look.dropTineRight > 0f;
         dropL.yScale = 0.6f + 0.8f * look.dropTineLeft;               // longer drop tine for higher value
