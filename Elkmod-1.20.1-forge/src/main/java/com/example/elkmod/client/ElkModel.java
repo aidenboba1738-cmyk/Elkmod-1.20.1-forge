@@ -50,6 +50,8 @@ public class ElkModel extends EntityModel<ElkEntity> {
         this.lowers[1] = legFR.getChild("lower");
         this.lowers[2] = legBL.getChild("lower");
         this.lowers[3] = legBR.getChild("lower");
+        // Elk have long legs: stretch each leg 15% (the part pivots sit 2 higher to keep the hooves on the ground).
+        legFL.yScale = legFR.yScale = legBL.yScale = legBR.yScale = 1.15f;
         this.antlerL = head.getChild("antler_l");
         this.antlerR = head.getChild("antler_r");
         bind(antlerL, tinesL, beamsL, halvesL);
@@ -251,22 +253,23 @@ public class ElkModel extends EntityModel<ElkEntity> {
                         .texOffs(0, 0).addBox(-6f, -6f, -12f, 12f, 12f, 13f)      // front barrel
                         .texOffs(0, 0).addBox(-4f, -8f, -11f, 8f, 2.5f, 7f)       // shoulder hump (withers)
                         .texOffs(0, 0).addBox(-4.5f, 5.8f, -11f, 9f, 1.7f, 8f)    // deep brisket
-                        .texOffs(50, 0).addBox(-5f, -5.5f, 1f, 10f, 10f, 9f)      // tucked-up rear
-                        .texOffs(50, 0).addBox(-5.3f, -5.8f, 6f, 10.6f, 3f, 4f),  // hips / rump
-                PartPose.offset(0f, 4f, 1f));
+                        .texOffs(50, 0).addBox(-5f, -5.5f, 1f, 10f, 10f, 7f)      // tucked-up, compact rear
+                        .texOffs(50, 0).addBox(-5.3f, -5.8f, 4f, 10.6f, 3f, 4f),  // hips / rump
+                PartPose.offset(0f, 2f, 1f));
 
         // Thick neck with a dark throat mane hanging off the front.
         root.addOrReplaceChild("neck", CubeListBuilder.create()
                         .texOffs(90, 0).addBox(-3.5f, -13f, -3.5f, 7f, 13f, 7f)
+                        .texOffs(90, 0).addBox(-4f, -6f, -4f, 8f, 6f, 8f)         // thick base of the neck
                         .texOffs(50, 20).addBox(-3f, -12f, -6.5f, 6f, 10f, 3f)
                         .texOffs(50, 20).addBox(-2.5f, -3f, -7f, 5f, 7f, 2f),     // mane hanging onto the chest
-                PartPose.offsetAndRotation(0f, 0f, -10f, 0.5f, 0f, 0f));
+                PartPose.offsetAndRotation(0f, -2f, -10f, 0.5f, 0f, 0f));
 
         // Blocky head: cranium plus a deep muzzle.
         PartDefinition head = root.addOrReplaceChild("head", CubeListBuilder.create()
                         .texOffs(68, 20).addBox(-3f, -3f, -5f, 6f, 6f, 5f)
                         .texOffs(90, 20).addBox(-2f, -1f, -11f, 4f, 5f, 6f),
-                PartPose.offsetAndRotation(0f, -11.4f, -16.2f, 0.45f, 0f, 0f));
+                PartPose.offsetAndRotation(0f, -13.4f, -16.2f, 0.45f, 0f, 0f));
         head.addOrReplaceChild("ear_l", CubeListBuilder.create().texOffs(118, 0)
                 .addBox(0f, -5f, -0.5f, 3f, 5f, 1f), PartPose.offsetAndRotation(2.5f, -2f, -2f, 0f, 0f, 0.7f));
         head.addOrReplaceChild("ear_r", CubeListBuilder.create().texOffs(118, 6)
@@ -276,13 +279,13 @@ public class ElkModel extends EntityModel<ElkEntity> {
         addAntler(head, "antler_r", -1f);
 
         // Legs with knee joints: thick upper leg, slim lower leg with hoof.
-        addLeg(root, "leg_fl", -3.5f, 10f, -9f);
-        addLeg(root, "leg_fr", 3.5f, 10f, -9f);
-        addLeg(root, "leg_bl", -3.5f, 10f, 9f);
-        addLeg(root, "leg_br", 3.5f, 10f, 9f);
+        addLeg(root, "leg_fl", -3.5f, 8f, -9f);
+        addLeg(root, "leg_fr", 3.5f, 8f, -9f);
+        addLeg(root, "leg_bl", -3.5f, 8f, 6.5f);
+        addLeg(root, "leg_br", 3.5f, 8f, 6.5f);
 
         root.addOrReplaceChild("tail", CubeListBuilder.create().texOffs(110, 20)
-                .addBox(-1.5f, 0f, 0f, 3f, 4f, 2f), PartPose.offsetAndRotation(0f, 0.5f, 11f, 0.4f, 0f, 0f));
+                .addBox(-1.5f, 0f, 0f, 3f, 4f, 2f), PartPose.offsetAndRotation(0f, -1.5f, 9f, 0.4f, 0f, 0f));
 
         return LayerDefinition.create(mesh, 128, 64);
     }
@@ -293,12 +296,12 @@ public class ElkModel extends EntityModel<ElkEntity> {
         this.look = elk.getLook();
         // 0 = standing, 1 = lying down: the body drops and all four legs fold in under the belly.
         float lay = elk.getLyingAmount(ageInTicks - elk.tickCount);
-        root.y = 10f * lay;
+        root.y = 12f * lay;
         head.yRot = netHeadYaw * Mth.DEG_TO_RAD;
         head.xRot = 0.45f + headPitch * Mth.DEG_TO_RAD;
         float s = Mth.cos(limbSwing * 0.6662f) * 1.2f * limbSwingAmount * (1f - lay);
         float fold = 1.45f * lay;
-        float hock = 0.30f * (1f - lay);          // hind legs stand with a bent hock
+        float hock = 0.20f * (1f - lay);          // hind legs stand with a bent hock
         legFL.xRot = s + fold;
         legFR.xRot = -s + fold;
         legBR.xRot = s - fold - hock;
@@ -306,8 +309,8 @@ public class ElkModel extends EntityModel<ElkEntity> {
         // Knees: lower legs fold back while the leg swings forward, and tuck under when lying.
         lowers[0].xRot = Math.max(0f, -s) * 0.9f + fold;
         lowers[1].xRot = Math.max(0f, s) * 0.9f + fold;
-        lowers[2].xRot = 0.55f * (1f - lay) + Math.max(0f, s) * 0.8f - fold;
-        lowers[3].xRot = 0.55f * (1f - lay) + Math.max(0f, -s) * 0.8f - fold;
+        lowers[2].xRot = 0.35f * (1f - lay) + Math.max(0f, s) * 0.8f - fold;
+        lowers[3].xRot = 0.35f * (1f - lay) + Math.max(0f, -s) * 0.8f - fold;
         // Slow breathing and a swishing tail.
         body.yScale = 1f + 0.015f * Mth.sin(ageInTicks * 0.1f);
         tail.zRot = Mth.cos(limbSwing * 0.3331f) * 0.25f * limbSwingAmount + Mth.sin(ageInTicks * 0.08f) * 0.04f;
