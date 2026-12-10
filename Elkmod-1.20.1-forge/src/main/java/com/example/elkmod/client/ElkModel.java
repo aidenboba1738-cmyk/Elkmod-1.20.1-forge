@@ -141,10 +141,10 @@ public class ElkModel extends EntityModel<ElkEntity> {
         //   bendX negative = sweep further back, bendZ = sideways bend (positive outward, negative inward).
         float[][] beamSegs = new float[][]{
                 {4.5f, 2.40f,  0.00f, 0.00f,  0.00f}, // b   (heavy base)
-                {5.0f, 2.05f, -0.15f, 0.00f,  0.10f}, // b_1 flares out a little
-                {5.2f, 1.75f, -0.15f, 0.00f,  0.00f}, // b_2
-                {5.0f, 1.45f, -0.15f, 0.00f, -0.15f}, // b_3 starts curving inward
-                {4.6f, 1.15f, -0.10f, 0.00f, -0.25f}  // b_4 tip, flattening out
+                {5.0f, 2.00f, -0.15f, 0.00f,  0.10f}, // b_1 flares out a little
+                {5.2f, 1.60f, -0.15f, 0.00f,  0.00f}, // b_2
+                {5.0f, 1.25f, -0.15f, 0.00f, -0.15f}, // b_3 starts curving inward
+                {4.6f, 0.95f, -0.10f, 0.00f, -0.25f}  // b_4 tip, flattening out
         };
         // Base pose: xRot -1.25 lays the beam back (the head is pitched down 0.45, so in the world it rises
         // about 40 degrees). yRot 0.42 swings it outward - raise it for a wider rack, lower it for narrower.
@@ -173,6 +173,11 @@ public class ElkModel extends EntityModel<ElkEntity> {
                     CubeListBuilder.create().texOffs(32, 36)
                             .addBox(-tMid / 2f, -len / 2f, -tMid / 2f, tMid, len / 2f, tMid),
                     at(0f, -len / 2f, 0f, nx, ny, nz));
+            if (i == beamSegs.length - 1) {
+                // Fine pointed tip so the beam ends in a point instead of a blunt pipe end.
+                parent.addOrReplaceChild("b_tip", CubeListBuilder.create().texOffs(32, 36)
+                        .addBox(-0.3f, -2.4f, -0.3f, 0.6f, 2.4f, 0.6f), at(0f, -len / 2f, 0f, 0.25f, 0f, 0f));
+            }
             b[i] = first;
             prevHalf = len / 2f;
         }
@@ -384,7 +389,7 @@ public class ElkModel extends EntityModel<ElkEntity> {
     }
 
     // side: +1 left, -1 right. sideSalt: 100 for left, 200 for right.
-    private static void vary(ModelPart[] beams, ModelPart[] halves, ModelPart[] tines, ModelPart drop, long seed, float side, int sideSalt) {
+    private static void vary(ModelPart[] beams, ModelPart[] halves, ModelPart[] tines, ModelPart drop, long seed, float side, int sideSalt, int points) {
         for (ModelPart p : beams) p.resetPose();
         for (ModelPart p : halves) p.resetPose();
         for (ModelPart p : tines) p.resetPose();
@@ -431,6 +436,20 @@ public class ElkModel extends EntityModel<ElkEntity> {
         beams[0].xScale = beams[0].zScale = thick + thickJ;   // thickness of the whole rack on this side
         beams[0].yScale = height + heightJ;                   // height of this antler
 
+        // Every beam has some arch to it, so even a bull with few or no tines never has a straight pipe.
+        float bow = range(seed, 9, -0.05f, 0.12f);
+        for (int k = 1; k < beams.length; k++) {
+            beams[k].xRot -= bow * 0.5f;
+            halves[k - 1].xRot -= bow * 0.5f;
+        }
+        // Spikes and small forks on young bulls: more upright, thinner, with the tip hooking up.
+        float young = Mth.clamp((4f - points) / 3f, 0f, 1f);
+        beams[0].xRot += 0.55f * young;
+        beams[3].xRot += 0.18f * young; halves[2].xRot += 0.18f * young;
+        beams[4].xRot += 0.18f * young; halves[3].xRot += 0.18f * young;
+        beams[0].xScale *= 1f - 0.25f * young;
+        beams[0].zScale *= 1f - 0.25f * young;
+
         // Drop tine: always hangs DOWN (a little forward and outward), whatever shape this beam has.
         drop.resetPose();
         aimDrop(drop, new ModelPart[]{beams[0], halves[0], beams[1], halves[1], beams[2]}, side);
@@ -464,8 +483,8 @@ public class ElkModel extends EntityModel<ElkEntity> {
         if (look == null || look.points <= 0) return;
         long seed = seedOf(look);
         float shade = range(seed, 8, 0.80f, 1.0f);   // some racks are darker/older looking
-        vary(beamsL, halvesL, tinesL, dropL, seed, 1f, 100);
-        vary(beamsR, halvesR, tinesR, dropR, seed, -1f, 200);
+        vary(beamsL, halvesL, tinesL, dropL, seed, 1f, 100, look.tinesLeft + 1);
+        vary(beamsR, halvesR, tinesR, dropR, seed, -1f, 200, look.tinesRight + 1);
         for (int i = 0; i < tinesL.length; i++) {
             tinesL[i].visible = i < look.tinesLeft;
             tinesR[i].visible = i < look.tinesRight;
