@@ -125,6 +125,7 @@ public class ElkEntity extends Animal {
         CompoundTag tag = new CompoundTag();
         g.save(tag);
         this.entityData.set(DATA_GENES, tag);
+        this.refreshDimensions();
     }
 
     @Override
@@ -132,16 +133,34 @@ public class ElkEntity extends Animal {
         super.onSyncedDataUpdated(key);
         if (key == DATA_GENES && this.level().isClientSide) {
             CompoundTag tag = this.entityData.get(DATA_GENES);
-            if (tag.contains("Mass0")) this.genes = ElkGenes.load(tag);
+            if (tag.contains("Mass0")) {
+                this.genes = ElkGenes.load(tag);
+                this.refreshDimensions();
+            }
         }
-        if (key == DATA_LYING) this.refreshDimensions();
+        // The hitbox follows the elk's size, so refresh it whenever something that changes size changes.
+        if (key == DATA_LYING || key == DATA_AGE || key == DATA_BULL) this.refreshDimensions();
     }
 
-    // A lying elk is lower, so its hitbox is shorter too.
+    // Same size the model is drawn at: age x genes x bull bonus.
+    public float getBodyScale() {
+        return ElkLook.ageScale(getAgeYears()) * genes.size() * (isBull() ? 1.12f : 1f);
+    }
+
+    // The hitbox grows with the elk (calves are small, big bulls are big) and is tall enough to
+    // include the neck and head, so you can hit them. A lying elk is lower, so its hitbox is shorter too.
     @Override
     public EntityDimensions getDimensions(Pose pose) {
         EntityDimensions dims = super.getDimensions(pose);
+        if (this.genes == null) return dims;      // called while the entity is still being constructed
+        dims = dims.scale(getBodyScale());
         return isLying() ? dims.scale(1.0f, 0.6f) : dims;
+    }
+
+    // Eyes (used for line of sight and the spyglass) are up at the head, not down at the shoulders.
+    @Override
+    protected float getStandingEyeHeight(Pose pose, EntityDimensions dims) {
+        return dims.height * 0.9f;
     }
 
     public ElkLook getLook() { return ElkLook.of(genes, getAgeYears(), isBull(), getUUID().hashCode()); }
