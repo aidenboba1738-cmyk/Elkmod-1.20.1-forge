@@ -13,7 +13,7 @@ public class ModEntities {
 
     public static final RegistryObject<EntityType<ElkEntity>> ELK = ENTITIES.register("elk",
             () -> EntityType.Builder.of(ElkEntity::new, MobCategory.CREATURE)
-                    .sized(1.4f, 1.9f)
+                    .sized(1.4f, 2.3f)   // full-size hitbox: body, neck and head. Scaled per elk in ElkEntity.getDimensions
                     .clientTrackingRange(10)
                     .build("elk"));
 }
