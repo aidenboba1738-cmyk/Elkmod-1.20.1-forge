@@ -37,8 +37,9 @@ public class ModForgeEvents {
 
         String text;
         if (best.isBull()) {
-            float rating = best.getGenes().antlerRating();
-            String label = rating >= 1.15f ? "High" : rating >= 0.95f ? "Medium" : "Low";
+            // Real genetic tier (Low / Medium / High / Ultra) and the rack size it grows to at full maturity.
+            int full = best.getGenes().finalPoints();
+            String label = best.getGenes().potentialName() + " (" + full + "x" + full + " at full maturity)";
             text = "Bull, age " + best.getAgeYears() + "  |  Antler genetics: " + label;
         } else {
             text = "Cow, age " + best.getAgeYears();
