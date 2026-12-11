@@ -141,10 +141,10 @@ public class ElkModel extends EntityModel<ElkEntity> {
         //   bendX negative = sweep further back, bendZ = sideways bend (positive outward, negative inward).
         float[][] beamSegs = new float[][]{
                 {4.5f, 2.40f,  0.00f, 0.00f,  0.00f}, // b   (heavy base)
-                {5.0f, 2.00f, -0.15f, 0.00f,  0.10f}, // b_1 flares out a little
-                {5.2f, 1.60f, -0.15f, 0.00f,  0.00f}, // b_2
-                {5.0f, 1.25f, -0.15f, 0.00f, -0.15f}, // b_3 starts curving inward
-                {4.6f, 0.95f, -0.10f, 0.00f, -0.25f}  // b_4 tip, flattening out
+                {5.0f, 2.00f, -0.15f, 0.00f,  0.22f}, // b_1 flares out a little
+                {5.2f, 1.60f, -0.15f, 0.00f,  0.06f}, // b_2
+                {5.0f, 1.25f, -0.15f, 0.00f, -0.28f}, // b_3 starts curving inward
+                {4.6f, 0.95f, -0.10f, 0.00f, -0.42f}  // b_4 tip, flattening out
         };
         // Base pose: xRot -1.25 lays the beam back (the head is pitched down 0.45, so in the world it rises
         // about 40 degrees). yRot 0.42 swings it outward - raise it for a wider rack, lower it for narrower.
@@ -437,7 +437,7 @@ public class ElkModel extends EntityModel<ElkEntity> {
         beams[0].yScale = height + heightJ;                   // height of this antler
 
         // Every beam has some arch to it, so even a bull with few or no tines never has a straight pipe.
-        float bow = range(seed, 9, -0.05f, 0.12f);
+        float bow = range(seed, 9, 0.04f, 0.20f);
         for (int k = 1; k < beams.length; k++) {
             beams[k].xRot -= bow * 0.5f;
             halves[k - 1].xRot -= bow * 0.5f;
@@ -447,6 +447,9 @@ public class ElkModel extends EntityModel<ElkEntity> {
         beams[0].xRot += 0.55f * young;
         beams[3].xRot += 0.18f * young; halves[2].xRot += 0.18f * young;
         beams[4].xRot += 0.18f * young; halves[3].xRot += 0.18f * young;
+        beams[3].zRot -= 0.25f * young * side; beams[4].zRot -= 0.25f * young * side;   // spikes curl inward
+        float wave = range(seed, sideSalt + 8, -0.12f, 0.12f);                         // gentle S-wobble
+        halves[1].zRot += wave * side; halves[2].zRot -= wave * side;
         beams[0].xScale *= 1f - 0.25f * young;
         beams[0].zScale *= 1f - 0.25f * young;
 
