@@ -50,20 +50,34 @@ public class ElkGenes {
         return g;
     }
 
+    // Better alleles are a bit more likely to be passed on, so a strong bull tends to sire sons
+    // that are as strong as he is (or stronger) instead of always regressing toward average.
+    private static final float BEST_ALLELE_CHANCE = 0.7f;
+
+    private static float best(float[] a, RandomSource r) {
+        float hi = Math.max(a[0], a[1]), lo = Math.min(a[0], a[1]);
+        return r.nextFloat() < BEST_ALLELE_CHANCE ? hi : lo;
+    }
+
+    private static int best(int[] a, RandomSource r) {
+        int hi = Math.max(a[0], a[1]), lo = Math.min(a[0], a[1]);
+        return r.nextFloat() < BEST_ALLELE_CHANCE ? hi : lo;
+    }
+
     // Child gets one allele from each parent, with a small mutation chance.
     public static ElkGenes breed(ElkGenes a, ElkGenes b, RandomSource r) {
         ElkGenes c = new ElkGenes();
-        c.antlerMass[0] = mutate(a.antlerMass[r.nextInt(2)], r, 0.7f, 1.4f);
-        c.antlerMass[1] = mutate(b.antlerMass[r.nextInt(2)], r, 0.7f, 1.4f);
-        c.antlerLength[0] = mutate(a.antlerLength[r.nextInt(2)], r, 0.7f, 1.4f);
-        c.antlerLength[1] = mutate(b.antlerLength[r.nextInt(2)], r, 0.7f, 1.4f);
-        c.potential[0] = mutateTier(a.potential[r.nextInt(2)], r);
-        c.potential[1] = mutateTier(b.potential[r.nextInt(2)], r);
-        c.tineBonus[0] = a.tineBonus[r.nextInt(2)];
-        c.tineBonus[1] = b.tineBonus[r.nextInt(2)];
+        c.antlerMass[0] = mutate(best(a.antlerMass, r), r, 0.7f, 1.4f);
+        c.antlerMass[1] = mutate(best(b.antlerMass, r), r, 0.7f, 1.4f);
+        c.antlerLength[0] = mutate(best(a.antlerLength, r), r, 0.7f, 1.4f);
+        c.antlerLength[1] = mutate(best(b.antlerLength, r), r, 0.7f, 1.4f);
+        c.potential[0] = mutateTier(best(a.potential, r), r);
+        c.potential[1] = mutateTier(best(b.potential, r), r);
+        c.tineBonus[0] = best(a.tineBonus, r);
+        c.tineBonus[1] = best(b.tineBonus, r);
         if (r.nextFloat() < 0.03f) c.tineBonus[r.nextInt(2)] += 1; // rare mutation
-        c.symmetry[0] = mutate(a.symmetry[r.nextInt(2)], r, 0f, 1f);
-        c.symmetry[1] = mutate(b.symmetry[r.nextInt(2)], r, 0f, 1f);
+        c.symmetry[0] = mutate(best(a.symmetry, r), r, 0f, 1f);
+        c.symmetry[1] = mutate(best(b.symmetry, r), r, 0f, 1f);
         c.palmation[0] = a.palmation[r.nextInt(2)];
         c.palmation[1] = b.palmation[r.nextInt(2)];
         c.dropTine[0] = a.dropTine[r.nextInt(2)];
@@ -72,8 +86,8 @@ public class ElkGenes {
         c.antlerColor[1] = mutate(b.antlerColor[r.nextInt(2)], r, 0f, 1f);
         c.coat[0] = a.coat[r.nextInt(2)];
         c.coat[1] = b.coat[r.nextInt(2)];
-        c.bodySize[0] = mutate(a.bodySize[r.nextInt(2)], r, 0.9f, 1.1f);
-        c.bodySize[1] = mutate(b.bodySize[r.nextInt(2)], r, 0.9f, 1.1f);
+        c.bodySize[0] = mutate(best(a.bodySize, r), r, 0.9f, 1.1f);
+        c.bodySize[1] = mutate(best(b.bodySize, r), r, 0.9f, 1.1f);
         return c;
     }
 
@@ -90,7 +104,7 @@ public class ElkGenes {
 
     // Expressed (visible) values: average the two alleles.
     // Expressed antler potential tier: average of the two alleles.
-    public int potential() { return (potential[0] + potential[1]) / 2; }
+    public int potential() { return (potential[0] + potential[1] + 1) / 2; }   // rounds up: high x medium = high
 
     // Points per side at full maturity: low 4, medium 6, high 7-9, ultra 10-11.
     // tineBonus decides where inside the high / ultra tiers a bull lands.
@@ -114,7 +128,7 @@ public class ElkGenes {
 
     public float mass() { return (antlerMass[0] + antlerMass[1]) / 2f; }
     public float length() { return (antlerLength[0] + antlerLength[1]) / 2f; }
-    public int tines() { return (tineBonus[0] + tineBonus[1]) / 2; }
+    public int tines() { return Math.round((tineBonus[0] + tineBonus[1]) / 2f); }
     public float symmetryValue() { return (symmetry[0] + symmetry[1]) / 2f; }
     public float palmationValue() { return Math.max(palmation[0], palmation[1]); }
     public float dropTineValue() { return Math.max(dropTine[0], dropTine[1]); }
