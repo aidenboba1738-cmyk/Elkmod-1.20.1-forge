@@ -20,9 +20,13 @@ public class FleeWithHerdGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        if (elk.isBull() && elk.getAgeYears() >= 3) return false;   // mature bulls stand their ground
+        boolean matureBull = elk.isBull() && elk.getAgeYears() >= 3;
+        if (matureBull && elk.getDuelOpponent() != null) return false;   // bulls in a duel keep fighting
+        // The herd bull stands his ground while he is healthy; once he is below half health he runs too.
+        if (matureBull && elk.isAlpha() && elk.getHealth() >= elk.getMaxHealth() * 0.5f) return false;
         LivingEntity threat = elk.getLastHurtByMob();
         if (threat == null || elk.tickCount - elk.getLastHurtByMobTimestamp() > 200) return false;
+        if (matureBull && threat instanceof ElkEntity) return false;      // fights between bulls are not a reason to flee
         fleeTo = DefaultRandomPos.getPosAway(elk, 24, 8, threat.position());
         return fleeTo != null;
     }
@@ -34,6 +38,7 @@ public class FleeWithHerdGoal extends Goal {
 
     @Override
     public void start() {
+        elk.setTarget(null);   // a bull that runs stops charging
         elk.getNavigation().moveTo(fleeTo.x, fleeTo.y, fleeTo.z, speed);
     }
 }
