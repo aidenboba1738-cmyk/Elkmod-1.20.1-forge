@@ -215,7 +215,8 @@ public class ElkEntity extends Animal {
 
     public boolean shouldChargeAt(LivingEntity target) {
         return isBull() && !isBaby() && getAgeYears() >= 3 && target instanceof Player
-                && duelOpponent == null && (isAlpha() || luredTicks > 0);
+                && duelOpponent == null && (isAlpha() || luredTicks > 0)
+                && getHealth() >= getMaxHealth() * 0.5f;   // a badly hurt bull runs instead of charging
     }
 
     public void playBugle() {
