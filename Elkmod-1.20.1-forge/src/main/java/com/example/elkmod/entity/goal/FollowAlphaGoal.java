@@ -19,7 +19,7 @@ public class FollowAlphaGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        if (elk.isAlpha()) return false;
+        if (elk.isAlpha() || elk.isLeashed()) return false;
         ElkEntity leader = elk.getHerdLeader();
         if (leader == null || !leader.isAlive() || !leader.isAlpha()) {
             leader = findLeader();
