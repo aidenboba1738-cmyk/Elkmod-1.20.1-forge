@@ -26,6 +26,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.pathfinder.BlockPathTypes;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -64,6 +65,8 @@ public class ElkEntity extends Animal {
 
     public ElkEntity(EntityType<? extends Animal> type, Level level) {
         super(type, level);
+        // Elk stay out of the water: paths through it cost a lot, so they only wade in if there is no other way.
+        this.setPathfindingMalus(BlockPathTypes.WATER, 24.0F);
     }
 
     public static AttributeSupplier.Builder createAttributes() {
