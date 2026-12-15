@@ -2,6 +2,7 @@ package com.example.elkmod.entity.goal;
 
 import com.example.elkmod.entity.ElkEntity;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.ai.goal.Goal;
 import java.util.EnumSet;
@@ -41,14 +42,23 @@ public class SeekWaterGoal extends Goal {
     @Override
     public void stop() { target = null; }
 
+    // Finds a spot on DRY LAND right next to water (the shore), so the elk walks to the water's edge
+    // to drink instead of wading or swimming into it.
     private BlockPos findWater() {
         BlockPos origin = elk.blockPosition();
         BlockPos best = null;
         double bestDist = Double.MAX_VALUE;
+        Direction[] sides = {Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST};
         for (BlockPos p : BlockPos.betweenClosed(origin.offset(-24, -4, -24), origin.offset(24, 4, 24))) {
-            if (elk.level().getFluidState(p).is(FluidTags.WATER)) {
-                double d = p.distSqr(origin);
-                if (d < bestDist) { bestDist = d; best = p.immutable(); }
+            if (!elk.level().getFluidState(p).is(FluidTags.WATER)) continue;
+            for (Direction d : sides) {
+                BlockPos shore = p.relative(d);
+                if (elk.level().getFluidState(shore).is(FluidTags.WATER)) continue;
+                if (!elk.level().getBlockState(shore).getCollisionShape(elk.level(), shore).isEmpty()) continue;   // must be open air
+                BlockPos below = shore.below();
+                if (!elk.level().getBlockState(below).isFaceSturdy(elk.level(), below, Direction.UP)) continue;     // and solid ground
+                double dist = shore.distSqr(origin);
+                if (dist < bestDist) { bestDist = dist; best = shore.immutable(); }
             }
         }
         return best;
