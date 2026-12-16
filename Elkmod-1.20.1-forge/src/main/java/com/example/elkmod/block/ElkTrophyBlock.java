@@ -71,14 +71,28 @@ public class ElkTrophyBlock extends BaseEntityBlock {
         return canSurvive(state, level, pos) ? state : Blocks.AIR.defaultBlockState();
     }
 
+    // What you can click on: the whole mount, including the head and the lower part of the rack.
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
-        if (!state.getValue(WALL)) return Block.box(3, 0, 3, 13, 10, 13);
+        if (!state.getValue(WALL)) return Block.box(2, 0, 2, 14, 16, 14);
         return switch (state.getValue(FACING)) {
-            case NORTH -> Block.box(2, 2, 8, 14, 14, 16);
-            case SOUTH -> Block.box(2, 2, 0, 14, 14, 8);
-            case EAST -> Block.box(0, 2, 2, 8, 14, 14);
-            default -> Block.box(8, 2, 2, 16, 14, 14);
+            case NORTH -> Block.box(2, 0, 5, 14, 16, 16);   // the wall is behind the block (south)
+            case SOUTH -> Block.box(2, 0, 0, 14, 16, 11);
+            case EAST -> Block.box(0, 0, 2, 11, 16, 14);
+            default -> Block.box(5, 0, 2, 16, 16, 14);
+        };
+    }
+
+    // What you bump into: only the plinth (floor mount) or the backing plaque (wall mount), so you
+    // can walk past the head and antlers without getting stuck on them.
+    @Override
+    public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
+        if (!state.getValue(WALL)) return Block.box(2, 0, 2, 14, 3, 14);
+        return switch (state.getValue(FACING)) {
+            case NORTH -> Block.box(3, 1, 14, 13, 15, 16);
+            case SOUTH -> Block.box(3, 1, 0, 13, 15, 2);
+            case EAST -> Block.box(0, 1, 3, 2, 15, 13);
+            default -> Block.box(14, 1, 3, 16, 15, 13);
         };
     }
 
