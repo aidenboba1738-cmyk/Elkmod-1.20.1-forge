@@ -1,5 +1,6 @@
 package com.example.elkmod.item;
 
+import com.example.elkmod.block.ElkTrophyBlockEntity;
 import com.example.elkmod.entity.ElkGenes;
 import com.example.elkmod.entity.ElkLook;
 import net.minecraft.ChatFormatting;
@@ -24,7 +25,8 @@ public class ElkTrophyItem extends BlockItem {
         if (be == null || !be.contains("Genes")) return;
         int age = be.getInt("Age");
         boolean bull = be.getBoolean("Bull");
-        ElkLook look = ElkLook.of(ElkGenes.load(be.getCompound("Genes")), age, bull, 0);
+        ElkLook look = ElkLook.of(ElkGenes.load(be.getCompound("Genes")), age, bull,
+                be.contains("Seed") ? be.getInt("Seed") : ElkTrophyBlockEntity.DEFAULT_SEED);
         String text = !bull ? "Cow, age " + age
                 : look.points > 0 ? look.points + " point bull, age " + age : "Young bull, age " + age;
         tips.add(Component.literal(text).withStyle(ChatFormatting.GRAY));
