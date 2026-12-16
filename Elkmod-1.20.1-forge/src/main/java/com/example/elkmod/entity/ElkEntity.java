@@ -24,6 +24,7 @@ import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.pathfinder.BlockPathTypes;
@@ -69,6 +70,12 @@ public class ElkEntity extends Animal {
         this.setPathfindingMalus(BlockPathTypes.WATER, 24.0F);
     }
 
+    // Any elk can be put on a lead, bulls and cows alike.
+    @Override
+    public boolean canBeLeashed(Player player) {
+        return !this.isLeashed();
+    }
+
     public static AttributeSupplier.Builder createAttributes() {
         return Mob.createMobAttributes()
                 .add(Attributes.MAX_HEALTH, 30.0)
@@ -94,6 +101,8 @@ public class ElkEntity extends Animal {
         this.goalSelector.addGoal(1, new FleeWithHerdGoal(this, 1.8));
         this.goalSelector.addGoal(2, new BullDuelGoal(this));
         this.goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.6, true));   // the charge
+        this.goalSelector.addGoal(3, new LeadGoal(this, 1.1));                // walks along with whoever holds its lead
+        this.goalSelector.addGoal(3, new TemptGoal(this, 1.1, Ingredient.of(Items.WHEAT, Items.APPLE), false));   // follows food
         this.goalSelector.addGoal(3, new CalfFollowMotherGoal(this, 1.2));    // calves stick with mom
         this.goalSelector.addGoal(3, new LuredByBugleGoal(this, 1.3));
         this.goalSelector.addGoal(4, new BreedGoal(this, 1.0));
@@ -352,6 +361,7 @@ public class ElkEntity extends Animal {
         be.put("Genes", g);
         be.putBoolean("Bull", isBull());
         be.putInt("Age", getAgeYears());
+        be.putInt("Seed", getUUID().hashCode());   // same rack shape as this elk had
         spawnAtLocation(trophy);
     }
 
