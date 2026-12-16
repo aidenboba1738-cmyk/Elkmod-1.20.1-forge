@@ -13,16 +13,36 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 public class ElkTrophyBlockEntity extends BlockEntity {
-    // A trophy taken from creative mode gets random genes.
-    private ElkGenes genes = ElkGenes.random(RandomSource.create());
+    // Trophies that did not come from a real elk (creative mode, or placed before this existed) all show the
+    // same neat 8-point bull with this seed, so they look identical every time you place them.
+    public static final int DEFAULT_SEED = 424242;
+
+    private ElkGenes genes = defaultGenes();
     private boolean bull = true;
     private int ageYears = 8;
+    // Decides the exact rack shape. It is stored with the trophy (taken from the elk) instead of being
+    // worked out from where the block is, so moving the trophy never changes how it looks.
+    private int seed = DEFAULT_SEED;
+
+    private static ElkGenes defaultGenes() {
+        ElkGenes g = ElkGenes.random(RandomSource.create(20261206L));
+        for (int i = 0; i < 2; i++) {
+            g.potential[i] = 2;            // high potential
+            g.tineBonus[i] = 0;
+            g.antlerMass[i] = 1.1f;
+            g.antlerLength[i] = 1.1f;
+            g.symmetry[i] = 1.0f;          // even rack
+            g.palmation[i] = 0f;
+            g.dropTine[i] = 0f;
+        }
+        return g;
+    }
 
     public ElkTrophyBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.ELK_TROPHY.get(), pos, state);
     }
 
-    public ElkLook getLook() { return ElkLook.of(genes, ageYears, bull, worldPosition.hashCode()); }
+    public ElkLook getLook() { return ElkLook.of(genes, ageYears, bull, seed); }
 
     @Override
     protected void saveAdditional(CompoundTag tag) {
@@ -32,6 +52,7 @@ public class ElkTrophyBlockEntity extends BlockEntity {
         tag.put("Genes", g);
         tag.putBoolean("Bull", bull);
         tag.putInt("Age", ageYears);
+        tag.putInt("Seed", seed);
     }
 
     @Override
@@ -40,6 +61,7 @@ public class ElkTrophyBlockEntity extends BlockEntity {
         if (tag.contains("Genes")) genes = ElkGenes.load(tag.getCompound("Genes"));
         bull = tag.getBoolean("Bull");
         ageYears = tag.getInt("Age");
+        seed = tag.contains("Seed") ? tag.getInt("Seed") : DEFAULT_SEED;
     }
 
     @Override
