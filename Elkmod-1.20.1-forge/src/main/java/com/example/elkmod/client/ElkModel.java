@@ -368,15 +368,15 @@ public class ElkModel extends EntityModel<ElkEntity> {
         return o;
     }
 
-    private static void aimDrop(ModelPart drop, ModelPart[] parents, float side) {
-        float[] r = {1, 0, 0, 0, 1, 0, 0, 0, 1};
+    private static void aimDrop(ModelPart drop, ModelPart[] parents, float side, float tilt, float pitch) {
+        float[] r = rotZYX(tilt, 0f, 0f);   // the antler root may be tilted on trophy mounts
         for (ModelPart p : parents) r = mul3(r, rotZYX(p.xRot, p.yRot, p.zRot));
         // Wanted direction in the body frame: down, a little forward (-z) and outward (+x is the left side).
         float dx = 0.35f * side, dy = 0.90f, dz = -0.25f;
         float inv = 1f / Mth.sqrt(dx * dx + dy * dy + dz * dz);
         dx *= inv; dy *= inv; dz *= inv;
-        // Body frame -> head frame (the head is pitched down 0.45).
-        float c = Mth.cos(0.45f), sn = Mth.sin(0.45f);
+        // Body frame -> head frame (the head is pitched down by `pitch`).
+        float c = Mth.cos(pitch), sn = Mth.sin(pitch);
         float hx = dx, hy = dy * c + dz * sn, hz = -dy * sn + dz * c;
         // Head frame -> the beam piece's own frame (multiply by the transpose).
         float vx = r[0] * hx + r[3] * hy + r[6] * hz;
@@ -389,7 +389,7 @@ public class ElkModel extends EntityModel<ElkEntity> {
     }
 
     // side: +1 left, -1 right. sideSalt: 100 for left, 200 for right.
-    private static void vary(ModelPart[] beams, ModelPart[] halves, ModelPart[] tines, ModelPart drop, long seed, float side, int sideSalt, int points) {
+    private static float vary(ModelPart[] beams, ModelPart[] halves, ModelPart[] tines, ModelPart drop, long seed, float side, int sideSalt, int points, int mount, float pitch) {
         for (ModelPart p : beams) p.resetPose();
         for (ModelPart p : halves) p.resetPose();
         for (ModelPart p : tines) p.resetPose();
@@ -453,9 +453,19 @@ public class ElkModel extends EntityModel<ElkEntity> {
         beams[0].xScale *= 1f - 0.25f * young;
         beams[0].zScale *= 1f - 0.25f * young;
 
+        // Trophy mounts tilt the whole antler about its base so the rack stands up instead of sweeping back.
+        // leanTarget = how far back the beam base should lean in the world (negative = forward).
+        //   floor mount: a natural, slightly back-leaning rack
+        //   wall mount: leans a little FORWARD, so nothing sweeps back into the wall
+        float tilt = 0f;
+        if (mount != 0) {
+            float leanTarget = mount == 2 ? -0.20f : 0.25f;
+            tilt = -beams[0].xRot - pitch - leanTarget;
+        }
+
         // Drop tine: always hangs DOWN (a little forward and outward), whatever shape this beam has.
         drop.resetPose();
-        aimDrop(drop, new ModelPart[]{beams[0], halves[0], beams[1], halves[1], beams[2]}, side);
+        aimDrop(drop, new ModelPart[]{beams[0], halves[0], beams[1], halves[1], beams[2]}, side, tilt, pitch);
 
         for (int i = 0; i < tines.length; i++) {
             // Each tine gets its own length: some bulls have a long brow tine, some a stubby one, etc.
@@ -467,6 +477,7 @@ public class ElkModel extends EntityModel<ElkEntity> {
             }
             if (i >= 5) tines[i].yRot -= crown * side * 0.8f;
         }
+        return tilt;
     }
 
     @Override
@@ -475,9 +486,19 @@ public class ElkModel extends EntityModel<ElkEntity> {
         renderWith(look, false, pose, buf, light, overlay, r, g, b, a);
     }
 
-    // Also used by the trophy mount, which draws only the head and antlers.
     public void renderWith(ElkLook look, boolean headOnly, PoseStack pose, VertexConsumer buf,
                            int light, int overlay, float r, float g, float b, float a) {
+        renderWith(look, headOnly, 0, pose, buf, light, overlay, r, g, b, a);
+    }
+
+    // Also used by the trophy mounts, which draw only the head and antlers.
+    // mount: 0 = a normal elk, 1 = floor mount, 2 = wall mount (the rack rises up, never back into the wall).
+    public void renderWith(ElkLook look, boolean headOnly, int mount, PoseStack pose, VertexConsumer buf,
+                           int light, int overlay, float r, float g, float b, float a) {
+        if (mount != 0) {
+            head.xRot = mount == 2 ? 0.10f : 0.35f;   // a mounted head looks out, not down
+            head.yRot = 0f;
+        }
         antlerL.visible = false;
         antlerR.visible = false;
         if (headOnly) head.render(pose, buf, light, overlay, r, g, b, a);
@@ -486,8 +507,8 @@ public class ElkModel extends EntityModel<ElkEntity> {
         if (look == null || look.points <= 0) return;
         long seed = seedOf(look);
         float shade = range(seed, 8, 0.80f, 1.0f);   // some racks are darker/older looking
-        vary(beamsL, halvesL, tinesL, dropL, seed, 1f, 100, look.tinesLeft + 1);
-        vary(beamsR, halvesR, tinesR, dropR, seed, -1f, 200, look.tinesRight + 1);
+        antlerL.xRot = vary(beamsL, halvesL, tinesL, dropL, seed, 1f, 100, look.tinesLeft + 1, mount, head.xRot);
+        antlerR.xRot = vary(beamsR, halvesR, tinesR, dropR, seed, -1f, 200, look.tinesRight + 1, mount, head.xRot);
         for (int i = 0; i < tinesL.length; i++) {
             tinesL[i].visible = i < look.tinesLeft;
             tinesR[i].visible = i < look.tinesRight;
